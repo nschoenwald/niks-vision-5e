@@ -11,6 +11,32 @@ export default (TokenDocument) => class extends TokenDocument {
     }
 
     /** @override */
+    applyActiveEffects(phase) {
+        super.applyActiveEffects(phase);
+
+        // Token changes of Active Effects (`token.detectionModes.<id>.range`) are applied after the detection modes
+        // were prepared. A mode they add has no `enabled` value yet and would never detect anything, they may raise
+        // a range above the Ethereal Plane limit, and they modify the detection modes in place.
+        if (!this.actor?.tokenActiveEffectChanges?.[phase]?.length) {
+            return;
+        }
+
+        this._prepareDetectionModes();
+
+        invalidateDetectionTests(this.detectionModes);
+        invalidatePreciseSightModes(this.detectionModes);
+
+        // The vision range was already prepared before the final changes were applied
+        if (phase === "final" && this.sight.enabled) {
+            const mode = this._getDetectionMode(this.sight.detectionMode);
+
+            if (mode && mode.enabled && mode.range > 0) {
+                this.sight.range = mode.range;
+            }
+        }
+    }
+
+    /** @override */
     _prepareDetectionModes() {
         if (!this.sight.enabled) {
             this._clearDetectionModes();

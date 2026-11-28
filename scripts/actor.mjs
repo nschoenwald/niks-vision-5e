@@ -60,7 +60,7 @@ export default (Actor) => class extends Actor {
         }
 
         if (CONFIG.specialStatusEffects.SHAPECHANGER
-            && /(?<=^|[\s,;])(?:Shapechanger|Gestaltwandler|Métamorphe|Cambiaformas|Metamorfo)(?=$|[\s,;])/i.test(this.system.details?.type?.subtype ?? "")) {
+            && /(?<=^|[\s,;])Shapechanger(?=$|[\s,;])/i.test(this.system.details?.type?.subtype ?? "")) {
             this.statuses.add(CONFIG.specialStatusEffects.SHAPECHANGER);
         }
 
@@ -86,6 +86,7 @@ export default (Actor) => class extends Actor {
         const isCreature = !this.statuses.has(CONFIG.specialStatusEffects.OBJECT)
             && !this.statuses.has(CONFIG.specialStatusEffects.PETRIFIED);
         const featRegistry = FEAT_REGISTRY[this.type];
+        const featIdentifiers = FEAT_IDENTIFIERS[this.type];
         const featMatcher = FEAT_MATCHERS[this.type];
         let magical = false;
         let poisonous = false;
@@ -101,7 +102,8 @@ export default (Actor) => class extends Actor {
             }
 
             if (featRegistry && item.type === "feat") {
-                const id = featMatcher.match(item.name);
+                // The identifier falls back to the slugified name for items without one
+                const id = featIdentifiers.get(item.identifier) ?? featMatcher.match(item.name);
 
                 if (id) {
                     featRegistry[id].call(this, item);
@@ -110,6 +112,7 @@ export default (Actor) => class extends Actor {
         }
 
         const effectRegistry = EFFECT_REGISTRY[this.type];
+        const effectIdentifiers = EFFECT_IDENTIFIERS[this.type];
         const effectMatcher = EFFECT_MATCHERS[this.type];
 
         // Inspect all applied effects in a single pass
@@ -119,7 +122,7 @@ export default (Actor) => class extends Actor {
             }
 
             if (effectRegistry) {
-                const id = effectMatcher.match(effect.name);
+                const id = matchEffect(this, effect, effectIdentifiers, effectMatcher);
 
                 if (id) {
                     effectRegistry[id].call(this, effect);
@@ -240,7 +243,7 @@ function upgradeDetectionMode(actor, id, range, units) {
  * @returns {number | undefined}
  */
 function findRange(description, units, defaultRange) {
-    const result = getPlainText(description).match(/(?<=^|\D)(?<range>[1-9]\d*)\s*(?:(?<ft>ft|feet|Fuß|pieds?|pies?|pés?)|(?<m>m|meters?|metres?|Meter|mètres?|metros?))(?=$|[\s.:,;])/i);
+    const result = getPlainText(description).match(/(?<=^|\D)(?<range>[1-9]\d*)\s*(?:(?<ft>ft|feet|foot)|(?<m>m|meters?|metres?))(?=$|[\s.:,;])/i);
 
     return result ? convertUnits(Number(result.groups.range), result.groups.ft !== undefined ? "ft" : "m", units) : defaultRange;
 }
@@ -317,9 +320,17 @@ function isPoisonousNaturalWeapon(item) {
  * @returns {boolean}
  */
 function isThinking(actor) {
-    return (actor.type === "character" || actor.type === "npc")
-        && (actor.system.traits.languages.value.size > 0
-            || !!actor.system.traits.languages.custom);
+    return (actor.type === "character" || actor.type === "npc") && speaksOrIsTelepathic(actor);
+}
+
+/**
+ * @param {Actor} actor
+ * @returns {boolean}
+ */
+function speaksOrIsTelepathic(actor) {
+    const languages = actor.system.traits.languages;
+
+    return languages.value.size > 0 || !!languages.custom || languages.communication?.telepathy?.value > 0;
 }
 
 /**
@@ -355,7 +366,7 @@ const FEAT_REGISTRY = {
         },
         etherealness(item) {
             if (this.statuses.has(CONFIG.specialStatusEffects.ETHEREAL)
-                && / (?:visible on the Material Plane|auf der Materiellen Ebene sichtbar|visible sur le plan matériel|visible también en el Plano Material|visível no Plano Material)[ .,]/i
+                && / visible on the Material Plane[ .,]/i
                     .test(getPlainText(item.system.description.value))) {
                 this.statuses.add(CONFIG.specialStatusEffects.MATERIAL);
             }
@@ -444,422 +455,219 @@ const EFFECT_REGISTRY = {
     },
 };
 
-/** @type {Record<"en" | "de" | "fr" | "es" | "pt-BR", Record<string, (string | (string | string[])[])[]>>} */
-const DATABASE = {
-    "en": {
-        blindSenses: [
-            "Blind Senses",
-        ],
-        bloodSense: [
-            "Blood Sense",
-        ],
-        detectEvilAndGood: [
-            "Detect Evil and Good",
-        ],
-        detectMagic: [
-            "Detect Magic",
-        ],
-        detectPoisonAndDisease: [
-            "Detect Poison and Disease",
-        ],
-        detectThoughts: [
-            "Detect Thoughts",
-        ],
-        divineSense: [
-            "Divine Sense",
-        ],
-        echolocation: [
-            "Echolocation",
-        ],
-        etherealSight: [
-            "Ethereal Sight",
-        ],
-        etherealness: [
-            "Etherealness",
-        ],
-        eyesOfTheGrave: [
-            "Eyes of the Grave",
-        ],
-        hollowOne: [
-            [["Supernatural Gift"], ["s", ""], ": Hollow One"],
-            "Hollow One",
-        ],
-        invocationDevilsSight: [
-            [["Eldritch ", ""], "Invocation", ["s", ""], ": Devil", ["'", "’"], "s Sight"],
-            ["Eldritch Adept: Devil", ["'", "’"], "s Sight"],
-            ["Devil", ["'", "’"], "s Sight"],
-        ],
-        invocationGhostlyGaze: [
-            [["Eldritch ", ""], "Invocation", ["s", ""], ": Ghostly Gaze"],
-            "Eldritch Adept: Ghostly Gaze",
-            "Ghostly Gaze",
-        ],
-        lifeSense: [
-            "Life Sense",
-        ],
-        magicAwareness: [
-            "Magic Awareness",
-        ],
-        mindBlank: [
-            "Mind Blank",
-            "Mind Blanked",
-        ],
-        nondetection: [
-            "Nondetection",
-            "Hidden from Divination",
-        ],
-        seeInvisibility: [
-            "See Invisibility",
-        ],
-        senseMagic: [
-            "Sense Magic",
-        ],
-        sequester: [
-            "Sequester",
-            "Sequestered",
-        ],
-        thermalVision: [
-            "Thermal Vision",
-        ],
-        umbralSight: [
-            "Umbral Sight",
-        ],
-    },
-    "de": {
-        blindSenses: [
-            "Blinde Sinne",
-        ],
-        bloodSense: [
-            "Blutgespür",
-        ],
-        detectEvilAndGood: [
-            "Gutes und Böses entdecken",
-        ],
-        detectMagic: [
-            "Magie entdecken",
-        ],
-        detectPoisonAndDisease: [
-            "Gift und Krankheit entdecken",
-        ],
-        detectThoughts: [
-            "Gedanken wahrnehmen",
-        ],
-        divineSense: [
-            "Göttliches Gespür",
-        ],
-        echolocation: [
-            "Echolot",
-        ],
-        etherealSight: [
-            "Ätherische Sicht",
-        ],
-        etherealness: [
-            "Körperlosigkeit",
-        ],
-        eyesOfTheGrave: [
-            "Grabesblick",
-        ],
-        hollowOne: [
-            [["Übernatürliche Gabe"], ["n", ""], ": ", ["Leerwandler", "Hollow One"]],
-            "Leerwandler",
-        ],
-        invocationDevilsSight: [
-            [["Schauerliche ", ""], "Anrufung", ["en", ""], ": Teufelssicht"],
-            "Schauerlicher Adept: Teufelssicht",
-            "Teufelssicht",
-        ],
-        invocationGhostlyGaze: [
-            [["Schauerliche ", ""], "Anrufung", ["en", ""], ": Geisterhafter Blick"],
-            "Schauerlicher Adept: Geisterhafter Blick",
-            "Geisterhafter Blick",
-        ],
-        lifeSense: [
-            "Lebensgespür",
-        ],
-        magicAwareness: [
-            "Magische Wahrnehmung",
-        ],
-        mindBlank: [
-            "Gedankenleere",
-        ],
-        nondetection: [
-            "Unauffindbarkeit",
-        ],
-        seeInvisibility: [
-            "Unsichtbares sehen",
-        ],
-        senseMagic: [
-            "Magie spüren",
-        ],
-        sequester: [
-            "Verbergen",
-        ],
-        thermalVision: [
-            "Wärmesicht",
-        ],
-        umbralSight: [
-            "Düstersicht",
-        ],
-    },
-    "fr": {
-        blindSenses: [
-            "Sens aveugles",
-        ],
-        bloodSense: [
-            "Perception du sang",
-        ],
-        detectEvilAndGood: [
-            "Détection du mal et du bien",
-        ],
-        detectMagic: [
-            "Détection de la magie",
-        ],
-        detectPoisonAndDisease: [
-            "Détection du poison et des maladies",
-        ],
-        detectThoughts: [
-            "Détection des pensées",
-        ],
-        divineSense: [
-            "Perception divine",
-        ],
-        echolocation: [
-            "Écholocalisation",
-            "Écholocation",
-        ],
-        etherealSight: [
-            [["Vision", "Vue"], " éthérée"],
-        ],
-        etherealness: [
-            "Forme éthérée",
-        ],
-        eyesOfTheGrave: [
-            "Œil de la tombe",
-        ],
-        hollowOne: [
-            [["Don surnaturel", "Dons surnaturels"], [": ", " : "], ["Celui-qui-est-creux", "Hollow One"]],
-            "Celui-qui-est-creux",
-        ],
-        invocationDevilsSight: [
-            [["Invocation", "Manifestation"], [" occulte", ""], [": ", " : "], ["Vision", "Vue"], " ", ["de", "du"], " diable"],
-            [["Invocations", "Manifestations"], [" occultes", ""], [": ", " : "], ["Vision", "Vue"], " ", ["de", "du"], " diable"],
-            ["Adepte occulte", [": ", " : "], ["Vision", "Vue"], " ", ["de", "du"], " diable"],
-            [["Vision", "Vue"], " ", ["de", "du"], " diable"],
-        ],
-        invocationGhostlyGaze: [
-            [["Invocation", "Manifestation"], [" occulte", ""], [": ", " : "], "Regard fantomatique"],
-            [["Invocations", "Manifestations"], [" occultes", ""], [": ", " : "], "Regard fantomatique"],
-            ["Adepte occulte: Regard fantomatique"],
-            ["Regard fantomatique"],
-        ],
-        lifeSense: [
-            "Perception de la vie",
-        ],
-        magicAwareness: [
-            "Conscience magique",
-        ],
-        mindBlank: [
-            "Esprit impénétrable",
-        ],
-        nondetection: [
-            "Antidétection",
-        ],
-        seeInvisibility: [
-            ["Détection de l", ["'", "’"], "invisibilité"],
-        ],
-        senseMagic: [
-            [["Détection", "Perception"], " de la magie"],
-        ],
-        sequester: [
-            "Dissimulation suprême",
-        ],
-        thermalVision: [
-            "Vision thermique",
-        ],
-        umbralSight: [
-            "Vision des ombres",
-        ],
-    },
-    "es": {
-        blindSenses: [
-            "Sentidos de Ciego",
-        ],
-        bloodSense: [
-            "Percepción de Sangre",
-        ],
-        detectEvilAndGood: [
-            "Detectar el Bien y el Mal",
-        ],
-        detectMagic: [
-            "Detectar Magia",
-        ],
-        detectPoisonAndDisease: [
-            "Detectar Venenos y Enfermedades",
-        ],
-        detectThoughts: [
-            "Detectar Pensamientos",
-        ],
-        divineSense: [
-            "Sentidos Divinos",
-        ],
-        echolocation: [
-            "Ecolocalización",
-        ],
-        etherealSight: [
-            "Visión Etérea",
-        ],
-        etherealness: [
-            "Excursión Etérea",
-        ],
-        eyesOfTheGrave: [
-            "Ojos de la Tumba",
-        ],
-        hollowOne: [
-            [["Don Supernatural", "Dones Supernaturales"], ": ", ["Aquel que está vacío", "Hollow One"]],
-            "Aquel que está vacío",
-        ],
-        invocationDevilsSight: [
-            ["Invocación", [" Sobrenatural", ""], ": Vista del Diablo"],
-            ["Invocaciones", [" Sobrenaturales", ""], ": Vista del Diablo"],
-            "Adepto Sobrenatural: Vista del Diablo",
-            "Vista del Diablo",
-        ],
-        invocationGhostlyGaze: [
-            ["Invocación", [" Sobrenatural", ""], ": Mirada Fantasmal"],
-            ["Invocaciones", [" Sobrenaturales", ""], ": Mirada Fantasmal"],
-            "Adepto Sobrenatural: Mirada Fantasmal",
-            "Mirada Fantasmal",
-        ],
-        lifeSense: [
-            "Percepción de la Vida",
-        ],
-        magicAwareness: [
-            "Conciencia Mágica",
-        ],
-        mindBlank: [
-            "Mente en Blanco",
-        ],
-        nondetection: [
-            "Indetectable",
-        ],
-        seeInvisibility: [
-            "Ver Invisibilidad",
-        ],
-        senseMagic: [
-            "Sentir Magia",
-        ],
-        sequester: [
-            "Recluir",
-        ],
-        thermalVision: [
-            "Visión Térmica",
-        ],
-        umbralSight: [
-            "Visión en la Umbra",
-        ],
-    },
-    "pt-BR": {
-        blindSenses: [
-            "Sentido Cego",
-        ],
-        bloodSense: [
-            "Percepção do Sangue",
-        ],
-        detectEvilAndGood: [
-            ["Detectar o Bem e", [" o", ""], " Mal"],
-        ],
-        detectMagic: [
-            "Detectar Magia",
-        ],
-        detectPoisonAndDisease: [
-            "Detectar Veneno e Doença",
-        ],
-        detectThoughts: [
-            "Detectar Pensamentos",
-        ],
-        divineSense: [
-            "Sentido Divino",
-        ],
-        echolocation: [
-            "Ecolocalização",
-        ],
-        etherealSight: [
-            "Visão Etérea",
-        ],
-        etherealness: [
-            "Forma Etérea",
-        ],
-        eyesOfTheGrave: [
-            "Olhos da Sepultura",
-        ],
-        hollowOne: [
-            [["Dom Sobrenatural", "Dons Sobrenaturais"], ": ", ["Oco", "Hollow One"]],
-            "Oco",
-        ],
-        invocationDevilsSight: [
-            ["Invocação", [" Mística", ""], ": ", ["Visão do Diabo", "Visão Diabólica"]],
-            ["Invocações", [" Místicas", ""], ": ", ["Visão do Diabo", "Visão Diabólica"]],
-            ["Adepto Místico: ", ["Visão do Diabo", "Visão Diabólica"]],
-            "Visão do Diabo",
-            "Visão Diabólica",
-        ],
-        invocationGhostlyGaze: [
-            ["Invocação", [" Mística", ""], ": Olhar Fantasmagórico"],
-            ["Invocações", [" Místicas", ""], ": Olhar Fantasmagórico"],
-            "Adepto Místico: Olhar Fantasmagórico",
-            "Olhar Fantasmagórico",
-        ],
-        lifeSense: [
-            "Percepção da Vida",
-        ],
-        magicAwareness: [
-            "Percepção Mágica",
-        ],
-        mindBlank: [
-            "Limpar a Mente",
-        ],
-        nondetection: [
-            "Indetectável",
-        ],
-        seeInvisibility: [
-            "Ver o Invisível",
-        ],
-        senseMagic: [
-            "Sentir Magia",
-        ],
-        sequester: [
-            "Refugiar",
-        ],
-        thermalVision: [
-            "Visão térmica",
-        ],
-        umbralSight: [
-            "Visão Umbral",
-        ],
-    },
+/**
+ * The English names of the feats and effects, which are matched if the identifier doesn't match.
+ * Other languages are recognized by identifier only, which stays English in every language.
+ * @type {Record<string, (string | (string | string[])[])[]>}
+ */
+const NAMES = {
+    blindSenses: [
+        "Blind Senses",
+    ],
+    bloodSense: [
+        "Blood Sense",
+    ],
+    detectEvilAndGood: [
+        "Detect Evil and Good",
+    ],
+    detectMagic: [
+        "Detect Magic",
+    ],
+    detectPoisonAndDisease: [
+        "Detect Poison and Disease",
+    ],
+    detectThoughts: [
+        "Detect Thoughts",
+    ],
+    divineSense: [
+        "Divine Sense",
+    ],
+    echolocation: [
+        "Echolocation",
+    ],
+    etherealSight: [
+        "Ethereal Sight",
+    ],
+    etherealness: [
+        "Etherealness",
+    ],
+    eyesOfTheGrave: [
+        "Eyes of the Grave",
+    ],
+    hollowOne: [
+        [["Supernatural Gift"], ["s", ""], ": Hollow One"],
+        "Hollow One",
+    ],
+    invocationDevilsSight: [
+        [["Eldritch ", ""], "Invocation", ["s", ""], ": Devil", ["'", "’"], "s Sight"],
+        ["Eldritch Adept: Devil", ["'", "’"], "s Sight"],
+        ["Devil", ["'", "’"], "s Sight"],
+    ],
+    invocationGhostlyGaze: [
+        [["Eldritch ", ""], "Invocation", ["s", ""], ": Ghostly Gaze"],
+        "Eldritch Adept: Ghostly Gaze",
+        "Ghostly Gaze",
+    ],
+    lifeSense: [
+        "Life Sense",
+    ],
+    magicAwareness: [
+        "Magic Awareness",
+    ],
+    mindBlank: [
+        "Mind Blank",
+        "Mind Blanked",
+    ],
+    nondetection: [
+        "Nondetection",
+        "Hidden from Divination",
+    ],
+    seeInvisibility: [
+        "See Invisibility",
+    ],
+    senseMagic: [
+        "Sense Magic",
+    ],
+    sequester: [
+        "Sequester",
+        "Sequestered",
+    ],
+    thermalVision: [
+        "Thermal Vision",
+    ],
+    umbralSight: [
+        "Umbral Sight",
+    ],
 };
+
+/**
+ * The identifiers of the feats and effects. For effects, it is the identifier of the item that is the source
+ * of the effect (see {@link getEffectSourceItem}).
+ * @type {Record<string, string[]>}
+ */
+const IDENTIFIERS = {
+    blindSenses: ["blind-senses"],
+    bloodSense: ["blood-sense"],
+    detectEvilAndGood: ["detect-evil-and-good"],
+    detectMagic: ["detect-magic"],
+    detectPoisonAndDisease: ["detect-poison-and-disease"],
+    detectThoughts: ["detect-thoughts"],
+    divineSense: ["divine-sense"],
+    echolocation: ["echolocation"],
+    etherealSight: ["ethereal-sight"],
+    etherealness: ["etherealness"],
+    eyesOfTheGrave: ["eyes-of-the-grave"],
+    hollowOne: ["hollow-one", "supernatural-gift-hollow-one"],
+    invocationDevilsSight: ["devils-sight", "eldritch-invocation-devils-sight"],
+    invocationGhostlyGaze: ["ghostly-gaze", "eldritch-invocation-ghostly-gaze"],
+    lifeSense: ["life-sense"],
+    magicAwareness: ["magic-awareness"],
+    mindBlank: ["mind-blank"],
+    nondetection: ["nondetection"],
+    seeInvisibility: ["see-invisibility"],
+    senseMagic: ["sense-magic"],
+    sequester: ["sequester"],
+    thermalVision: ["thermal-vision"],
+    umbralSight: ["umbral-sight"],
+};
+
+/**
+ * Effects that grant a sense to the creature that uses the source item. They are matched by identifier only if the
+ * source item belongs to the actor, so that an effect that another creature's spell applies to a target doesn't
+ * grant the sense to the target. All other effects (Mind Blank, Nondetection, Sequester) protect the creature they
+ * are applied to, whoever cast them, but are never matched through a concentration effect.
+ * @type {Set<string>}
+ */
+const OWN_SOURCE_EFFECTS = new Set([
+    "detectEvilAndGood",
+    "detectMagic",
+    "detectPoisonAndDisease",
+    "detectThoughts",
+    "divineSense",
+    "eyesOfTheGrave",
+    "invocationGhostlyGaze",
+    "magicAwareness",
+    "seeInvisibility",
+]);
+
+/**
+ * Get the item that is the source of the effect: the item the effect is transferred from, or else the item of the
+ * effect's origin. Spells are not a source of the effects they transfer (such as the "Spell Changes" effects of
+ * PHB'24 spells), because knowing a spell doesn't mean it was cast. Origins are only resolved within the actor and
+ * within world actors, so that resolving them never materializes the synthetic actor of another token.
+ * @param {Actor} actor
+ * @param {ActiveEffect} effect
+ * @returns {Item | null}
+ */
+function getEffectSourceItem(actor, effect) {
+    const parent = effect.parent;
+
+    if (parent instanceof foundry.documents.Item) {
+        return parent.type === "spell" ? null : parent;
+    }
+
+    const match = typeof effect.origin === "string" ? /^(.+)\.Item\.([^.]+)(?:\.|$)/.exec(effect.origin) : null;
+
+    if (!match) {
+        return null;
+    }
+
+    const [, ownerUuid, itemId] = match;
+
+    if (ownerUuid === actor.uuid) {
+        return actor.items.get(itemId) ?? null;
+    }
+
+    const worldActorId = /^Actor\.([^.]+)$/.exec(ownerUuid)?.[1];
+
+    return worldActorId ? game.actors?.get(worldActorId)?.items.get(itemId) ?? null : null;
+}
+
+/**
+ * Find the registry key of the effect, by the identifier of its source item first and by its name second.
+ * @param {Actor} actor
+ * @param {ActiveEffect} effect
+ * @param {Map<string, string>} identifiers
+ * @param {Matcher} matcher
+ * @returns {string | undefined}
+ */
+function matchEffect(actor, effect, identifiers, matcher) {
+    const item = getEffectSourceItem(actor, effect);
+    const id = item ? identifiers.get(item.identifier) : undefined;
+
+    if (id !== undefined) {
+        if (OWN_SOURCE_EFFECTS.has(id)
+            ? item.actor?.id === actor.id
+            : !effect.statuses.has(CONFIG.specialStatusEffects.CONCENTRATING)) {
+            return id;
+        }
+    }
+
+    return matcher.match(effect.name);
+}
 
 /**
  * @param {Registry<*>} registry
  * @returns {{ character: Matcher, npc: Matcher }}
  */
 function createMatchers(registry) {
-    const database = Object.values(DATABASE).reduce((object, current) => {
-        for (const key in current) {
-            object[key] = (object[key] ?? []).concat(current[key]);
-        }
-
-        return object;
-    });
-
     return Object.fromEntries(
         Object.entries(registry).map(([type, methods]) => [
             type,
-            new Matcher(Object.keys(methods).reduce((object, name) => {
-                object[name] = database[name];
+            new Matcher(Object.fromEntries(Object.keys(methods).map((name) => [name, NAMES[name]]))),
+        ]),
+    );
+}
 
-                return object;
-            }, {})),
+/**
+ * @param {Registry<*>} registry
+ * @returns {{ character: Map<string, string>, npc: Map<string, string> }}
+ */
+function createIdentifierMaps(registry) {
+    return Object.fromEntries(
+        Object.entries(registry).map(([type, methods]) => [
+            type,
+            new Map(Object.keys(methods).flatMap((name) => (IDENTIFIERS[name] ?? []).map((identifier) => [identifier, name]))),
         ]),
     );
 }
@@ -869,6 +677,12 @@ let FEAT_MATCHERS = createMatchers(FEAT_REGISTRY);
 
 /** @type {{ character: Matcher, npc: Matcher }} */
 let EFFECT_MATCHERS = createMatchers(EFFECT_REGISTRY);
+
+/** @type {{ character: Map<string, string>, npc: Map<string, string> }} */
+let FEAT_IDENTIFIERS = createIdentifierMaps(FEAT_REGISTRY);
+
+/** @type {{ character: Map<string, string>, npc: Map<string, string> }} */
+let EFFECT_IDENTIFIERS = createIdentifierMaps(EFFECT_REGISTRY);
 
 Hooks.once("init", () => {
     if (game.settings.get("dnd5e", "rulesVersion") !== "legacy") {
@@ -880,8 +694,7 @@ Hooks.once("init", () => {
     isThinking = function (actor) {
         return (actor.type === "character" || actor.type === "npc")
             && actor.system.abilities.int.value > 3
-            && (actor.system.traits.languages.value.size > 0
-                || !!actor.system.traits.languages.custom);
+            && speaksOrIsTelepathic(actor);
     };
 
     // Invocation: Witch Sight and The Third Eye have changed in PHB'24.
@@ -910,7 +723,7 @@ Hooks.once("init", () => {
         },
     });
 
-    Object.assign(DATABASE.en, {
+    Object.assign(NAMES, {
         blindsense: [
             "Blindsense",
         ],
@@ -932,99 +745,17 @@ Hooks.once("init", () => {
             "The Third Eye: See Invisibility",
         ],
     });
-    Object.assign(DATABASE.de, {
-        blindsense: [
-            "Blindgespür",
-        ],
-        devilsSight: [
-            "Teufelssicht",
-        ],
-        invocationWitchSight: [
-            [["Schauerliche ", ""], "Anrufung", ["en", ""], ": Hexensicht"],
-            "Schauerlicher Adept: Hexensicht",
-            "Hexensicht",
-        ],
-        shapechanger: [
-            "Gestaltwandler",
-        ],
-        theThirdEyeEtherealSight: [
-            "Das dritte Auge: Ätherische Sicht",
-        ],
-        theThirdEyeSeeInvisibility: [
-            "Das dritte Auge: Unsichtbares sehen",
-        ],
-    });
-    Object.assign(DATABASE.fr, {
-        blindsense: [
-            "Perception aveugle",
-        ],
-        devilsSight: [
-            [["Vision", "Vue"], " ", ["de", "du"], " diable"],
-        ],
-        invocationWitchSight: [
-            [["Invocation", "Manifestation"], [" occulte", ""], [": ", " : "], ["Vision", "Vue"], " ", ["de sorcier", "sorcière"]],
-            [["Invocations", "Manifestations"], [" occultes", ""], [": ", " : "], ["Vision", "Vue"], " ", ["de sorcier", "sorcière"]],
-            ["Adepte occulte", [": ", " : "], ["Vision", "Vue"], " ", ["de sorcier", "sorcière"]],
-            [["Vision", "Vue"], " ", ["de sorcier", "sorcière"]],
-        ],
-        shapechanger: [
-            "Métamorphe",
-        ],
-        theThirdEyeEtherealSight: [
-            ["Troisième œil", [": ", " : "], "Vision éthérée"],
-        ],
-        theThirdEyeSeeInvisibility: [
-            ["Troisième œil", [": ", " : "], "Voir l", ["'", "’"], "invisible"],
-        ],
-    });
-    Object.assign(DATABASE.es, {
-        blindsense: [
-            "Sentir sin Ver",
-        ],
-        devilsSight: [
-            "Vista del Diablo",
-        ],
-        invocationWitchSight: [
-            ["Invocación", [" Sobrenatural", ""], ": Visión Bruja"],
-            ["Invocaciones", [" Sobrenaturales", ""], ": Visión Bruja"],
-            "Adepto Sobrenatural: Visión Bruja",
-            "Visión Bruja",
-        ],
-        shapechanger: [
-            "Cambiaformas",
-        ],
-        theThirdEyeEtherealSight: [
-            "El Tercer Ojo: Visión Etérea",
-        ],
-        theThirdEyeSeeInvisibility: [
-            "El Tercer Ojo: Ver Invisibilidad",
-        ],
-    });
-    Object.assign(DATABASE["pt-BR"], {
-        blindsense: [
-            "Sentido Cego",
-        ],
-        devilsSight: [
-            "Visão Diabólica",
-            "Visão do Diabo",
-        ],
-        invocationWitchSight: [
-            ["Invocação", [" Mística", ""], ": Visão da Bruxa"],
-            ["Invocações", [" Místicas", ""], ": Visão da Bruxa"],
-            "Adepto Místico: Visão da Bruxa",
-            "Visão da Bruxa",
-        ],
-        shapechanger: [
-            "Metamorfo",
-        ],
-        theThirdEyeEtherealSight: [
-            "O Terceiro Olho: Visão Etérea",
-        ],
-        theThirdEyeSeeInvisibility: [
-            "O Terceiro Olho: Ver Invisibilidade",
-        ],
+
+    // Both effects of The Third Eye have the same source item, so they are recognized by name only
+    Object.assign(IDENTIFIERS, {
+        blindsense: ["blindsense"],
+        devilsSight: ["devils-sight"],
+        invocationWitchSight: ["witch-sight", "eldritch-invocation-witch-sight"],
+        shapechanger: ["shapechanger"],
     });
 
     FEAT_MATCHERS = createMatchers(FEAT_REGISTRY);
     EFFECT_MATCHERS = createMatchers(EFFECT_REGISTRY);
+    FEAT_IDENTIFIERS = createIdentifierMaps(FEAT_REGISTRY);
+    EFFECT_IDENTIFIERS = createIdentifierMaps(EFFECT_REGISTRY);
 });

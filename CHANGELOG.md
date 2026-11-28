@@ -1,5 +1,17 @@
 # Changelog
 
+## 14.4.0
+
+- **Feats and effects are now recognized in every language.** The module looks at an item's identifier, which stays English when your items are translated, and uses the English name only as a fallback. Translated names are no longer matched themselves: if a homebrew item with a translated name stops working, give it the English identifier (for example `devils-sight`) in its details.
+- **Concentrating on Detect Magic, Detect Thoughts and the other Detect spells now gives the sense**, even when the spell doesn't add an effect of its own.
+- **Blinded creatures with Blindsight** now switch to their Blindsight vision while blinded, so they still see their surroundings within range instead of a dark screen.
+- **Detect Thoughts** now also finds creatures that only have telepathy.
+
+### Fixes
+
+- **Active effects can add a sense with `token.detectionModes.<sense>.range` alone.** Before, the sense was only added if the effect also set `token.detectionModes.<sense>.enabled` to `true`. Ranges set this way now also respect the 60 ft limit on the Ethereal Plane.
+- Closing the first-run settings prompt now keeps the default settings, so it doesn't come back on every load.
+
 ## 14.3.0
 
 - **Now requires Foundry VTT V14 (build 14.370 or newer) and D&D 5e 6.1.0 or newer.** Support for Foundry V13 and older D&D 5e versions has ended. Stay on 14.2.2 if your world still runs on one of them.

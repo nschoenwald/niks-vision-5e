@@ -19,7 +19,7 @@ In Foundry's **Install Module** dialog, paste this manifest URL:
 https://github.com/nschoenwald/niks-vision-5e/releases/latest/download/module.json
 ```
 
-**Switching from Vision 5e?** This module has its own module ID (`niks-vision-5e`). Disable the original Vision 5e module, then set the [module settings](#settings) again. You are prompted for them the first time you load a world as GM.
+**Switching from Vision 5e?** This module has its own module ID (`niks-vision-5e`). Disable the original Vision 5e module, then set the [module settings](#settings) again. You are prompted for them the first time you load a world as GM. Closing that prompt keeps the defaults.
 
 ---
 
@@ -43,7 +43,7 @@ https://github.com/nschoenwald/niks-vision-5e/releases/latest/download/module.js
 - **Vision mode picker.** Tokens with more than one sight-like sense can switch between them from the Token HUD.
 - **Spectator Mode.** Players whose character is down can watch through their allies' eyes, and GMs can preview what a player sees.
 - **The Ethereal Plane.** Ethereal creatures see and are seen as the rules describe.
-- **Feats and effects are recognized by name** in English, German, French, Spanish, and Portuguese (Brazil). See [Feat & Effect Names](#feat--effect-names).
+- **Feats and effects are recognized by identifier**, so they work in every language, with the English name as a fallback. See [Feat & Effect Names](#feat--effect-names).
 
 ---
 
@@ -91,7 +91,7 @@ _Legacy_ modes and features are only available when the D&D 5e system uses the l
 
 ### Rules shared by all modes
 
-- **Losing your senses.** A creature that is _defeated_ (dead), _petrified_, or _unconscious_ perceives nothing. _Sleeping_ and _burrowing_ creatures lose all sight-based senses. _Blinded_ creatures keep only Blindsight and non-visual senses. _Deafened_ creatures can't hear.
+- **Losing your senses.** A creature that is _defeated_ (dead), _petrified_, or _unconscious_ perceives nothing. _Sleeping_ and _burrowing_ creatures lose all sight-based senses. _Blinded_ creatures keep only Blindsight and non-visual senses. A blinded token with Blindsight switches to its Blindsight vision until it can see again. _Deafened_ creatures can't hear.
 - **Echolocation and Blind Senses.** Blindsight stops working while _deafened_ if the NPC has the `Echolocation` or `Blind Senses` feat.
 - **Burrowing targets** can't be perceived by sight-based senses or Detect spells. Tremorsense, Hearing, Blood Sense, and Life Sense still work.
 - **Invisible targets** can't be seen by Darkvision, Devil's Sight, or Light Perception. Truesight, Blindsight, Thermal Vision, and See Invisibility can still perceive them.
@@ -118,7 +118,7 @@ _Legacy_ modes and features are only available when the D&D 5e system uses the l
 <summary><b>Blindsight</b> <i>(Sense, SRD 5.1 / PHB'14 183 / PHB'24 361)</i></summary>
 
 - Detects tokens, notes, and door controls.
-- Works while _blinded_. Disabled while _deafened_ for NPCs with the `Echolocation` or `Blind Senses` feat.
+- Works while _blinded_: a blinded token that uses another vision mode switches to Blindsight until it can see again. Disabled while _deafened_ for NPCs with the `Echolocation` or `Blind Senses` feat.
 - Configured from the actor's Blindsight.
 
 </details>
@@ -176,7 +176,7 @@ _Legacy_ modes and features are only available when the D&D 5e system uses the l
 <details>
 <summary><b>Detect Thoughts</b> <i>(Spell, SRD 5.1 / PHB'14 231 / PHB'24 262)</i></summary>
 
-- Detects PC and NPC actors that speak at least one language and aren't objects, _petrified_, or _defeated_. With legacy rules, they also need an Intelligence of 4 or higher.
+- Detects PC and NPC actors that speak at least one language or have telepathy, and aren't objects, _petrified_, or _defeated_. With legacy rules, they also need an Intelligence of 4 or higher.
 - Configured for actors with the `Detect Thoughts` effect (30 ft).
 
 </details>
@@ -341,6 +341,9 @@ Creatures on the Material Plane can't perceive an _ethereal_ creature, except in
 
 Change detection ranges with active effects using these attribute keys:
 
+- Darkvision, Blindsight, Tremorsense, and Truesight use the actor's senses (`system.attributes.senses.ranges.…`). They show on the character sheet and use the actor's units. Prefer them over the `token.detectionModes.…` keys for these senses.
+- The `token.detectionModes.…` keys are in the scene's units. A key for a sense the creature doesn't have yet adds it; `….enabled = true` isn't needed. On the Ethereal Plane, ranges stay limited to 60 ft.
+
 | Detection Mode | Attribute Key |
 | --- | --- |
 | Blindsense | `token.detectionModes.blindsense.range` |
@@ -368,52 +371,51 @@ Change detection ranges with active effects using these attribute keys:
 
 ## Feat & Effect Names
 
-Feats and effects are recognized by name, in any of the languages below:
+Feats and effects are recognized by their identifier first, which stays English in every language, so translated items work too:
 
-- Names aren't case-sensitive.
-- The whole name must match. A name with extra words, such as `Sense Magic (Recharge)` or `Greater Devil's Sight`, isn't recognized.
-- Both `'` and `’` work as apostrophes.
-- In French, the space before a colon is optional.
-- Invocation names prefixed with `Eldritch Invocation:`, `Invocation:`, or `Eldritch Adept:` (including the plural forms) are recognized as well.
+- **Feats** by the feat's identifier. Items without an identifier use their name turned into one (`Blood Sense` → `blood-sense`).
+- **Effects** by the identifier of the item they come from: the feature that grants them, or the spell or feature that applied them (the effect's origin). Concentrating on a spell like _Detect Magic_ counts as well.
+  - Senses (Detect spells, Divine Sense, Eyes of the Grave, Ghostly Gaze, Magic Awareness, See Invisibility) only count when the creature used the item itself. A Detect Thoughts effect that another creature puts on a target doesn't give the target that sense.
+  - Mind Blank, Nondetection, and Sequester protect the creature they are on, whoever cast them.
+  - Effects that a spell grants just by being known (such as the _Spell Changes_ effects of PHB'24 spells) don't count.
+- **English names** if the identifier doesn't match. The whole name must match, not case-sensitive. Both `'` and `’` work as apostrophes. Invocation names prefixed with `Eldritch Invocation:`, `Invocation:`, or `Eldritch Adept:` (including the plural forms) are recognized as well.
 
 <details>
-<summary><b>Show all recognized names</b></summary>
+<summary><b>Show all identifiers and names</b></summary>
 
-| English                     | _Source_                              | German                         | French                                                                      | Spanish                           | Portuguese (Brazil)                               |
-| --------------------------- | ------------------------------------- | ------------------------------ | --------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------- |
-| `Blind Senses`              | _Monster feat_                        | `Blinde Sinne`                 | `Sens aveugles`                                                             | `Sentidos de ciego`               | `Sentido Cego`                                    |
-| `Blindsense`                | _Rogue feat_                          | `Blindgespür`                  | `Perception aveugle`                                                        | `Sentir sin ver`                  | `Sentido Cego`                                    |
-| `Blood Sense`               | _Monster feat_                        | `Blutgespür`                   | `Perception du sang`                                                        | `Percepción de Sangre`            | `Percepção do Sangue`                             |
-| `Detect Evil and Good`      | _Spell_                               | `Gutes und Böses entdecken`    | `Détection du mal et du bien`                                               | `Detectar el bien y el mal`       | `Detectar o Bem e o Mal` / `Detectar o Bem e Mal` |
-| `Detect Magic`              | _Spell_                               | `Magie entdecken`              | `Détection de la magie`                                                     | `Detectar magia`                  | `Detectar Magia`                                  |
-| `Detect Poison and Disease` | _Spell_                               | `Gift und Krankheit entdecken` | `Détection du poison et des maladies`                                       | `Detectar venenos y enfermedades` | `Detectar Veneno e Doença`                        |
-| `Detect Thoughts`           | _Spell_                               | `Gedanken wahrnehmen`          | `Détection des pensées`                                                     | `Detectar pensamientos`           | `Detectar Pensamentos`                            |
-| `Devil's Sight`             | _Warlock invocation / Monster feat_   | `Teufelssicht`                 | `Vision de diable` / `Vision du diable` / `Vue de diable` / `Vue du diable` | `Vista del diablo`                | `Visão Diabólica` / `Visão do Diabo`              |
-| `Divine Sense`              | _Paladin feat_                        | `Göttliches Gespür`            | `Perception divine`                                                         | `Sentidos divinos`                | `Sentido Divino`                                  |
-| `Echolocation`              | _Monster feat_                        | `Echolot`                      | `Écholocation` / `Écholocalisation`                                         | `Ecolocalización`                 | `Ecolocalização`                                  |
-| `Eldritch Adept`            | _Feat_                                | `Schauerlicher Adept`          | `Adepte occulte`                                                            | `Adepto sobrenatural`             | `Adepto Místico`                                  |
-| `Eldritch Invocation`       | _Warlock feat_                        | `Schauerliche Anrufung`        | `Invocation occulte` / `Manifestation occulte`                              | `Invocación sobrenatural`         | `Invocação Mística`                               |
-| `Ethereal Sight`            | _Monster feat_                        | `Ätherische Sicht`             | `Vision éthérée` / `Vue éthérée`                                            | `Visión etérea`                   | `Visão Etérea`                                    |
-| `Eyes of the Grave`         | _Cleric (Grave Domain) feat_          | `Grabesblick`                  | `Œil de la tombe`                                                           | `Ojos de la Tumba`                | `Olhos da Sepultura`                              |
-| `Ghostly Gaze`              | _Warlock invocation_                  | `Geisterhafter Blick`          | `Regard fantomatique`                                                       | `Mirada fantasmal`                | `Olhar Fantasmagórico`                            |
-| `Hollow One`                | _Supernatural Gift_                   | `Leerwandler`                  | `Celui-qui-est-creux`                                                       | `Aquel que está vacío`            | `Oco`                                             |
-| `Life Sense`                | _Monster feat_                        | `Lebensgespür`                 | `Perception de la vie`                                                      | `Percepción de la Vida`           | `Percepção da Vida`                               |
-| `Magic Awareness`           | _Barbarian (Path of Wild Magic) feat_ | `Magische Wahrnehmung`         | `Conscience magique`                                                        | `Conciencia mágica`               | `Percepção Mágica`                                |
-| `Mind Blank`                | _Spell_                               | `Gedankenleere`                | `Esprit impénétrable`                                                       | `Mente en Blanco`                 | `Limpar a Mente`                                  |
-| `Nondetection`              | _Spell_                               | `Unauffindbarkeit`             | `Antidétection`                                                             | `Indetectable`                    | `Indetectável`                                    |
-| `See Invisibility`          | _Spell_                               | `Unsichtbares sehen`           | `Détection de l'invisibilité`                                               | `Ver invisibilidad`               | `Ver o Invisível`                                 |
-| `Sense Magic`               | _Monster feat_                        | `Magie spüren`                 | `Détection de la magie` / `Perception de la magie`                          | `Sentir magia`                    | `Sentir Magia`                                    |
-| `Sequester`                 | _Spell_                               | `Verbergen`                    | `Dissimulation suprême`                                                     | `Recluir`                         | `Refugiar`                                        |
-| `Shapechanger`              | _Monster feat / Subtype_              | `Gestaltwandler`               | `Métamorphe`                                                                | `Cambiaformas`                    | `Metamorfo`                                       |
-| `Supernatural Gift`         | _Character Creation Option_           | `Übernatürliche Gabe`          | `Don surnaturel`                                                            | `Don supernatural`                | `Dom Sobrenatural`                                |
-| `The Third Eye`             | _Wizard (Divination) feat_            | `Das dritte Auge`              | `Troisième œil`                                                             | `El Tercer Ojo`                   | `O Terceiro Olho`                                 |
-| `Thermal Vision`            | _Ancestry (Ashka) feat_               | `Wärmesicht`                   | `Vision thermique`                                                          | `Visión Térmica`                  | `Visão Térmica`                                   |
-| `Umbral Sight`              | _Ranger (Gloomstalker) feat_          | `Düstersicht`                  | `Vision des ombres`                                                         | `Visión en la umbra`              | `Visão Umbral`                                    |
-| `Witch Sight`               | _Warlock invocation_                  | `Hexensicht`                   | `Vision de sorcier` / `Vision sorcière` / `Vue de sorcier` / `Vue sorcière` | `Visión bruja`                    | `Visão da Bruxa`                                  |
+| Identifier | English name | _Source_ |
+| --- | --- | --- |
+| `blind-senses` | `Blind Senses` | _Monster feat_ |
+| `blindsense` | `Blindsense` | _Rogue feat (legacy)_ |
+| `blood-sense` | `Blood Sense` | _Monster feat_ |
+| `detect-evil-and-good` | `Detect Evil and Good` | _Spell_ |
+| `detect-magic` | `Detect Magic` | _Spell_ |
+| `detect-poison-and-disease` | `Detect Poison and Disease` | _Spell_ |
+| `detect-thoughts` | `Detect Thoughts` | _Spell_ |
+| `devils-sight` | `Devil's Sight` | _Warlock invocation / Monster feat (legacy)_ |
+| `divine-sense` | `Divine Sense` | _Paladin feat_ |
+| `echolocation` | `Echolocation` | _Monster feat_ |
+| `ethereal-sight` | `Ethereal Sight` | _Monster feat_ |
+| `etherealness` | `Etherealness` | _Monster feat_ |
+| `eyes-of-the-grave` | `Eyes of the Grave` | _Cleric (Grave Domain) feat_ |
+| `ghostly-gaze` | `Ghostly Gaze` | _Warlock invocation_ |
+| `hollow-one` | `Hollow One`, `Supernatural Gift: Hollow One` | _Supernatural Gift_ |
+| `life-sense` | `Life Sense` | _Monster feat_ |
+| `magic-awareness` | `Magic Awareness` | _Barbarian (Path of Wild Magic) feat_ |
+| `mind-blank` | `Mind Blank`, `Mind Blanked` | _Spell_ |
+| `nondetection` | `Nondetection`, `Hidden from Divination` | _Spell_ |
+| `see-invisibility` | `See Invisibility` | _Spell_ |
+| `sense-magic` | `Sense Magic` | _Monster feat_ |
+| `sequester` | `Sequester`, `Sequestered` | _Spell_ |
+| `shapechanger` | `Shapechanger` | _Monster feat (legacy)_ |
+| – | `The Third Eye: Ethereal Sight`, `The Third Eye: See Invisibility` | _Wizard (Divination) feat (legacy), effects by name only_ |
+| `thermal-vision` | `Thermal Vision` | _Ancestry (Ashka) feat_ |
+| `umbral-sight` | `Umbral Sight` | _Ranger (Gloomstalker) feat_ |
+| `witch-sight` | `Witch Sight` | _Warlock invocation (legacy)_ |
 
 </details>
 
-The module's interface is also translated into Polish and Czech, but feat and effect names in those languages aren't recognized yet.
+The `Shapechanger` subtype (legacy) and the range in a feat's description (`30 feet`, `9 m`) are read in English only.
 
 ---
 

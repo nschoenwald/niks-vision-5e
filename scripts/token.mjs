@@ -183,7 +183,24 @@ export default (Token) => class extends Token {
                 data.lightRadius = 0;
 
                 if (data.detectionMode !== "blindsight") {
-                    data.radius = 0;
+                    const blindsight = this.document._getDetectionMode("blindsight");
+
+                    if (blindsight && blindsight.enabled && blindsight.range > 0) {
+                        // A blinded creature still perceives its surroundings with Blindsight
+                        const defaults = CONFIG.Canvas.visionModes.blindsight.vision.defaults;
+                        const applyOverride = (key) => defaults[key] !== undefined ? defaults[key] : data[key];
+
+                        data.detectionMode = "blindsight";
+                        data.radius = this.getLightRadius(blindsight.range);
+                        data.visionMode = "blindsight";
+                        data.color = applyOverride("color");
+                        data.attenuation = applyOverride("attenuation");
+                        data.brightness = applyOverride("brightness");
+                        data.contrast = applyOverride("contrast");
+                        data.saturation = applyOverride("saturation");
+                    } else {
+                        data.radius = 0;
+                    }
                 }
             }
 

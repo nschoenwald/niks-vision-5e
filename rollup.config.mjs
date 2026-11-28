@@ -1,5 +1,3 @@
-import archiver from "archiver";
-import fs from "fs";
 import process from "process";
 import terser from "@rollup/plugin-terser";
 
@@ -42,38 +40,4 @@ export default {
             keep_fnames: isDevelopment,
         })],
     },
-    plugins: [{
-        closeBundle() {
-            if (isDevelopment) {
-                return;
-            }
-
-            const start = Date.now();
-            const output = fs.createWriteStream("module.zip");
-            const archive = archiver("zip", { zlib: { level: 9 } });
-
-            output.on("close", function () {
-                console.log(`\x1b[32mcreated \x1b[1mmodule.zip\x1b[0m\x1b[32m in \x1b[1m${Date.now() - start}ms\x1b[0m`);
-            });
-
-            archive.on("warning", function (error) {
-                throw error;
-            });
-
-            archive.on("error", function (error) {
-                throw error;
-            });
-
-            archive.pipe(output);
-
-            for (const name of ["module.json", "script.js", "script.js.map", "style.css", "LICENSE"]) {
-                archive.append(fs.createReadStream(name), { name });
-            }
-
-            archive.directory("icons", "icons");
-            archive.directory("lang", "lang");
-
-            archive.finalize();
-        },
-    }],
 };

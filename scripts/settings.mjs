@@ -80,26 +80,29 @@ Hooks.once("i18nInit", () => {
     spectatorModeField.hint = game.i18n.localize("VISION5E.SETTINGS.spectatorMode.hint");
 });
 
-Hooks.once("ready", () => {
+Hooks.once("ready", async () => {
     if (!game.user.isGM) {
         return;
     }
 
     const content = window.document.createElement("div");
+    const unsavedKeys = [];
 
     if (!game.settings.storage.get("world").some((setting) => setting.key === "niks-vision-5e.defaultHearingRange")) {
         content.append(defaultHearingRangeField.toFormGroup({}, { name: "defaultHearingRange" }));
+        unsavedKeys.push("defaultHearingRange");
     }
 
     if (!game.settings.storage.get("world").some((setting) => setting.key === "niks-vision-5e.spectatorMode")) {
         content.append(spectatorModeField.toFormGroup({}, { name: "spectatorMode" }));
+        unsavedKeys.push("spectatorMode");
     }
 
     if (!content.hasChildNodes()) {
         return;
     }
 
-    foundry.applications.api.DialogV2.prompt({
+    const confirmed = await foundry.applications.api.DialogV2.prompt({
         window: {
             title: `${game.i18n.localize("SETTINGS.Title")}: Nik's Vision 5e`,
             icon: "fa-solid fa-gears",
@@ -127,7 +130,15 @@ Hooks.once("ready", () => {
                 if (requiresReload) {
                     foundry.utils.debouncedReload();
                 }
+
+                return true;
             },
         },
     });
+
+    // If the dialog was closed without confirming, save the defaults so that it isn't shown again on every load
+    if (confirmed !== true) {
+        await Promise.all(unsavedKeys.map((key) => game.settings.set("niks-vision-5e", key,
+            game.settings.get("niks-vision-5e", key))));
+    }
 });
