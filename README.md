@@ -4,6 +4,8 @@
 [![DnD5e System](https://img.shields.io/badge/DnD5e-6.1%2B-blue.svg)](https://github.com/foundryvtt/dnd5e)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Latest Release](https://img.shields.io/github/v/release/nschoenwald/niks-vision-5e?color=purple)](https://github.com/nschoenwald/niks-vision-5e/releases/latest)
+[![Latest Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-vision-5e/latest/module.zip?label=latest%20downloads)](https://github.com/nschoenwald/niks-vision-5e/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-vision-5e/module.zip?label=total%20downloads)](https://github.com/nschoenwald/niks-vision-5e/releases)
 
 A [Foundry VTT](https://foundryvtt.com/) module that brings the senses of D&D 5e to the canvas: Darkvision, Blindsight, Truesight, Tremorsense, Hearing, Detect Magic, Divine Sense, and more. Vision is configured automatically from each actor's senses, feats, and active effects. In most games, no setup is needed.
 
