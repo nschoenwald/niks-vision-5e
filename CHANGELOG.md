@@ -1,5 +1,9 @@
 # Changelog
 
+## 14.4.1
+
+- Verified with Foundry 14.371. Nothing else changes.
+
 ## 14.4.0
 
 - **Feats and effects are now recognized in every language.** The module looks at an item's identifier, which stays English when your items are translated, and uses the English name only as a fallback. Translated names are no longer matched themselves: if a homebrew item with a translated name stops working, give it the English identifier (for example `devils-sight`) in its details.

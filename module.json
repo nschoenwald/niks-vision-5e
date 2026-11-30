@@ -8,10 +8,10 @@
       "email": "dev7355608@gmail.com"
     }
   ],
-  "version": "14.4.0",
+  "version": "14.4.1",
   "compatibility": {
     "minimum": "14.370",
-    "verified": "14",
+    "verified": "14.371",
     "maximum": "14"
   },
   "scripts": [
