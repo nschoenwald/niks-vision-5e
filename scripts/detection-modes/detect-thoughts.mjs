@@ -1,9 +1,14 @@
 import DetectionModeDetect from "./detect.mjs";
+import { STATUS } from "../statuses.mjs";
 
 /**
  * The detection mode for Detect Thoughts.
  */
 export default class DetectionModeDetectThoughts extends DetectionModeDetect {
+    /** @override */
+    static TARGET_BLOCKERS = super.TARGET_BLOCKERS
+        | STATUS.DEFEATED;
+
     constructor() {
         super({
             id: "detectThoughts",
@@ -19,15 +24,7 @@ export default class DetectionModeDetectThoughts extends DetectionModeDetect {
     }
 
     /** @override */
-    _canDetect(visionSource, target) {
-        if (!super._canDetect(visionSource, target)) {
-            return false;
-        }
-
-        if (target.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)) {
-            return false;
-        }
-
-        return target.document.hasStatusEffect(CONFIG.specialStatusEffects.THINKING);
+    _canDetectToken(target, targetStatuses) {
+        return super._canDetectToken(target, targetStatuses) && (targetStatuses & STATUS.THINKING) !== 0;
     }
 }

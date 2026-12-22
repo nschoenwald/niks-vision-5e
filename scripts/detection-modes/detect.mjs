@@ -1,12 +1,26 @@
 import DetectionMode from "./base.mjs";
-
-const { Token } = foundry.canvas.placeables;
+import { STATUS } from "../statuses.mjs";
 
 /**
  * Base class for Detect Evil and Good / Magic / Poison and Disease / Thoughts.
  * @abstract
  */
 export default class DetectionModeDetect extends DetectionMode {
+    /** @override */
+    static SOURCE_BLOCKERS = STATUS.BURROWING
+        | STATUS.DEFEATED
+        | STATUS.PETRIFIED
+        | STATUS.SLEEPING
+        | STATUS.UNCONSCIOUS;
+
+    /** @override */
+    static TARGET_BLOCKERS = STATUS.BURROWING
+        | STATUS.MIND_BLANK
+        | STATUS.NONDETECTION;
+
+    /** @override */
+    static IGNORES_DARKNESS = true;
+
     constructor(data = {}) {
         super(foundry.utils.mergeObject({
             type: DetectionMode.DETECTION_TYPES.OTHER,
@@ -17,33 +31,7 @@ export default class DetectionModeDetect extends DetectionMode {
     }
 
     /** @override */
-    _canDetect(visionSource, target) {
-        const source = visionSource.object;
-
-        if (!(target instanceof Token)
-            || !target.actor
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROWING)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-            && !source.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-            && !target.document.hasStatusEffect(CONFIG.specialStatusEffects.MATERIAL)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.MIND_BLANK)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.NONDETECTION)) {
-            return false;
-        }
-
-        if (source.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROWING)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.SLEEPING)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.UNCONSCIOUS)) {
-            return false;
-        }
-
-        return true;
-    }
-
-    /** @override */
-    _testLOS(visionSource, mode, target, test) {
-        return this._testUnobstructedSight(visionSource, test);
+    _canDetectToken(target, targetStatuses) {
+        return !!target.actor;
     }
 }

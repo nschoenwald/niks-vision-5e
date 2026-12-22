@@ -1,11 +1,29 @@
-import DetectionMode from "./base.mjs";
-
-const { Token } = foundry.canvas.placeables;
+import DetectionMode, { ETHEREAL_TARGETS } from "./base.mjs";
+import { STATUS } from "../statuses.mjs";
 
 /**
  * The detection mode for Blindsense.
  */
 export default class DetectionModeBlindsense extends DetectionMode {
+    /** @override */
+    static SOURCE_BLOCKERS = STATUS.BURROWING
+        | STATUS.DEAFENED
+        | STATUS.DEFEATED
+        | STATUS.PETRIFIED
+        | STATUS.UNCONSCIOUS;
+
+    /** @override */
+    static TARGET_BLOCKERS = STATUS.BURROWING
+        | STATUS.DEFEATED
+        | STATUS.OBJECT
+        | STATUS.PETRIFIED;
+
+    /** @override */
+    static ETHEREAL_TARGETS = ETHEREAL_TARGETS.UNDETECTED;
+
+    /** @override */
+    static IGNORES_DARKNESS = true;
+
     constructor() {
         super({
             id: "blindsense",
@@ -20,35 +38,5 @@ export default class DetectionModeBlindsense extends DetectionMode {
     /** @override */
     static getDetectionFilter() {
         return this._detectionFilter ??= CONFIG.Canvas.detectionModes.hearing.constructor.getDetectionFilter();
-    }
-
-    /** @override */
-    _canDetect(visionSource, target) {
-        const source = visionSource.object;
-
-        if (!(target instanceof Token)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROWING)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-            && !source.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.OBJECT)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)) {
-            return false;
-        }
-
-        if (source.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROWING)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.DEAFENED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.UNCONSCIOUS)) {
-            return false;
-        }
-
-        return true;
-    }
-
-    /** @override */
-    _testLOS(visionSource, mode, target, test) {
-        return this._testUnobstructedSight(visionSource, test);
     }
 }

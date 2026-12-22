@@ -1,11 +1,26 @@
 import DetectionMode from "./base.mjs";
-
-const { Token } = foundry.canvas.placeables;
+import { STATUS, getStatuses } from "../statuses.mjs";
 
 /**
  * The detection mode for Darkvision.
  */
 export default class DetectionModeDarkvision extends DetectionMode {
+    /** @override */
+    static SOURCE_BLOCKERS = STATUS.BLINDED
+        | STATUS.BURROWING
+        | STATUS.DEFEATED
+        | STATUS.PETRIFIED
+        | STATUS.SLEEPING
+        | STATUS.UNCONSCIOUS;
+
+    /** @override */
+    static TARGET_BLOCKERS = STATUS.BURROWING
+        | STATUS.INVISIBLE
+        | STATUS.UMBRAL_SIGHT;
+
+    /** @override */
+    static TOKENS_ONLY = false;
+
     constructor() {
         super({
             id: "basicSight",
@@ -30,46 +45,7 @@ export default class DetectionModeDarkvision extends DetectionMode {
     }
 
     /** @override */
-    _canDetect(visionSource, target) {
-        const source = visionSource.object;
-
-        if (target instanceof Token) {
-            if (target.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROWING)
-                || target.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-                && !source.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-                && !target.document.hasStatusEffect(CONFIG.specialStatusEffects.MATERIAL)
-                || target.document.hasStatusEffect(CONFIG.specialStatusEffects.INVISIBLE)
-                || target.document.hasStatusEffect(CONFIG.specialStatusEffects.UMBRAL_SIGHT)) {
-                return false;
-            }
-        }
-
-        if (source.document.hasStatusEffect(CONFIG.specialStatusEffects.BLINDED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROWING)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.SLEEPING)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.UNCONSCIOUS)) {
-            return false;
-        }
-
-        return true;
-    }
-
-    /** @override */
-    _testLOS(visionSource, mode, target, test) {
-        if (super._testLOS(visionSource, mode, target, test)) {
-            return true;
-        }
-
-        if (visionSource.object.document.hasStatusEffect(CONFIG.specialStatusEffects.DEVILS_SIGHT)) {
-            const los = visionSource.getLOS(100);
-
-            if (los !== visionSource.los) {
-                return los.contains(test.point.x, test.point.y);
-            }
-        }
-
-        return false;
+    _getDarknessPriority(visionSource) {
+        return getStatuses(visionSource.object.document) & STATUS.DEVILS_SIGHT ? 100 : 0;
     }
 }

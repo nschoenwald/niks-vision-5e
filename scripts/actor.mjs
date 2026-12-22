@@ -1,5 +1,6 @@
 import { defaultHearingRange } from "./settings.mjs";
 import { invalidateSpectatorUsers } from "./token.mjs";
+import { invalidateStatuses } from "./statuses.mjs";
 import { Matcher, convertUnits, fromFeet } from "./utils.mjs";
 
 export default (Actor) => class extends Actor {
@@ -12,8 +13,9 @@ export default (Actor) => class extends Actor {
         const wasEthereal = this.statuses?.has(CONFIG.specialStatusEffects.ETHEREAL);
 
         super.prepareData();
+        invalidateStatuses();
 
-        if (!detectionModes || foundry.utils.equals(this.detectionModes, detectionModes)
+        if (!detectionModes || !haveDetectionModesChanged(detectionModes, this.detectionModes)
             && wasEthereal === this.statuses.has(CONFIG.specialStatusEffects.ETHEREAL)) {
             return;
         }
@@ -66,7 +68,6 @@ export default (Actor) => class extends Actor {
 
         this.detectionModes = { lightPerception: Infinity };
 
-        const units = this.system.attributes?.senses?.units;
         const senses = this.system.attributes?.senses?.ranges;
 
         if (senses) {
@@ -74,17 +75,17 @@ export default (Actor) => class extends Actor {
             this.detectionModes.seeAll = senses.truesight;
             this.detectionModes.blindsight = senses.blindsight;
             this.detectionModes.feelTremor = senses.tremorsense;
-
-            const hearingRange = typeof defaultHearingRange === "string"
-                ? evaluateHearingRange(this)
-                : defaultHearingRange;
-
-            this.detectionModes.hearing = Math.max(fromFeet(hearingRange, units), 0);
         }
 
         // Objects and petrified creatures are neither poisonous nor thinking
         const isCreature = !this.statuses.has(CONFIG.specialStatusEffects.OBJECT)
             && !this.statuses.has(CONFIG.specialStatusEffects.PETRIFIED);
+
+        // The senses of some D&D 5e 2024 creatures have this note instead of the Devil's Sight feat
+        if (/unimpeded by magical darkness/i.test(this.system.attributes?.senses?.special ?? "")) {
+            this.statuses.add(CONFIG.specialStatusEffects.DEVILS_SIGHT);
+        }
+
         const featRegistry = FEAT_REGISTRY[this.type];
         const featIdentifiers = FEAT_IDENTIFIERS[this.type];
         const featMatcher = FEAT_MATCHERS[this.type];
@@ -147,8 +148,57 @@ export default (Actor) => class extends Actor {
                 delete this.detectionModes[id];
             }
         }
+
+        if (senses) {
+            defineHearingRange(this);
+        }
     }
 };
+
+/**
+ * Define the hearing range of the actor, which is calculated when it is read for the first time. The roll data and
+ * formula are only needed for actors that have a token with vision.
+ * @param {Actor} actor
+ */
+function defineHearingRange(actor) {
+    Object.defineProperty(actor.detectionModes, "hearing", {
+        get() {
+            const range = typeof defaultHearingRange === "string" ? evaluateHearingRange(actor) : defaultHearingRange;
+
+            this.hearing = Math.max(fromFeet(range, actor.system.attributes.senses.units), 0);
+
+            return this.hearing;
+        },
+        set(value) {
+            Object.defineProperty(this, "hearing", { value, writable: true, configurable: true, enumerable: true });
+        },
+        configurable: true,
+        enumerable: true,
+    });
+}
+
+/**
+ * Have the detection modes of an actor changed? If the prior hearing range was never read, then nothing depends on it
+ * and it isn't calculated for the comparison.
+ * @param {Record<string, number>} prior
+ * @param {Record<string, number>} current
+ * @returns {boolean}
+ */
+function haveDetectionModesChanged(prior, current) {
+    const isHearingUnread = !!Object.getOwnPropertyDescriptor(prior, "hearing")?.get;
+
+    for (const id of new Set([...Object.keys(prior), ...Object.keys(current)])) {
+        if (id === "hearing" && isHearingUnread) {
+            continue;
+        }
+
+        if (prior[id] !== current[id]) {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 /**
  * Evaluated hearing ranges keyed by the formula after roll data substitution.
@@ -361,6 +411,12 @@ const FEAT_REGISTRY = {
         bloodSense(item) {
             upgradeDetectionMode(this, "bloodSense", findRange(item.system.description.value, this.system.attributes.senses.units));
         },
+        devilsSight(item) {
+            // The Fiendish Spirit, which might not be a devil, has the feat "Devil's Sight (Devil Only)"
+            if (!/\(Devil Only\)/i.test(item.name)) {
+                this.statuses.add(CONFIG.specialStatusEffects.DEVILS_SIGHT);
+            }
+        },
         echolocation(item) {
             this.statuses.add(CONFIG.specialStatusEffects.ECHOLOCATION);
         },
@@ -479,6 +535,10 @@ const NAMES = {
     detectThoughts: [
         "Detect Thoughts",
     ],
+    devilsSight: [
+        ["Devil", ["'", "’"], "s Sight"],
+        "Devil Sight",
+    ],
     divineSense: [
         "Divine Sense",
     ],
@@ -552,6 +612,7 @@ const IDENTIFIERS = {
     detectMagic: ["detect-magic"],
     detectPoisonAndDisease: ["detect-poison-and-disease"],
     detectThoughts: ["detect-thoughts"],
+    devilsSight: ["devils-sight", "devil-sight"],
     divineSense: ["divine-sense"],
     echolocation: ["echolocation"],
     etherealSight: ["ethereal-sight"],
@@ -707,9 +768,6 @@ Hooks.once("init", () => {
         },
     });
     Object.assign(FEAT_REGISTRY.npc, {
-        devilsSight(item) {
-            this.statuses.add(CONFIG.specialStatusEffects.DEVILS_SIGHT);
-        },
         shapechanger(item) {
             this.statuses.add(CONFIG.specialStatusEffects.SHAPECHANGER);
         },
@@ -726,9 +784,6 @@ Hooks.once("init", () => {
     Object.assign(NAMES, {
         blindsense: [
             "Blindsense",
-        ],
-        devilsSight: [
-            ["Devil", ["'", "’"], "s Sight"],
         ],
         invocationWitchSight: [
             [["Eldritch ", ""], "Invocation", ["s", ""], ": Witch Sight"],
@@ -749,7 +804,6 @@ Hooks.once("init", () => {
     // Both effects of The Third Eye have the same source item, so they are recognized by name only
     Object.assign(IDENTIFIERS, {
         blindsense: ["blindsense"],
-        devilsSight: ["devils-sight"],
         invocationWitchSight: ["witch-sight", "eldritch-invocation-witch-sight"],
         shapechanger: ["shapechanger"],
     });

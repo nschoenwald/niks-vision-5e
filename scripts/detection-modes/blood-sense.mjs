@@ -1,11 +1,23 @@
-import DetectionMode from "./base.mjs";
+import DetectionMode, { ETHEREAL_TARGETS } from "./base.mjs";
+import { STATUS } from "../statuses.mjs";
 
-const { Token } = foundry.canvas.placeables;
+/**
+ * The creature types that don't have blood.
+ */
+const BLOODLESS_CREATURE_TYPES = new Set(["construct", "elemental", "ooze", "plant", "undead"]);
 
 /**
  * The detection mode for Blood Sense.
  */
 export default class DetectionModeBloodSense extends DetectionMode {
+    /** @override */
+    static SOURCE_BLOCKERS = STATUS.DEFEATED
+        | STATUS.PETRIFIED
+        | STATUS.UNCONSCIOUS;
+
+    /** @override */
+    static ETHEREAL_TARGETS = ETHEREAL_TARGETS.UNDETECTED;
+
     constructor() {
         super({
             id: "bloodSense",
@@ -24,38 +36,16 @@ export default class DetectionModeBloodSense extends DetectionMode {
     }
 
     /** @override */
-    _canDetect(visionSource, target) {
-        const source = visionSource.object;
-
-        if (!(target instanceof Token)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-            && !source.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)) {
-            return false;
-        }
-
-        if (source.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.UNCONSCIOUS)) {
-            return false;
-        }
-
-        if (target.document.hasStatusEffect(CONFIG.specialStatusEffects.BLEEDING)) {
+    _canDetectToken(target, targetStatuses) {
+        if (targetStatuses & STATUS.BLEEDING) {
             return true;
         }
 
-        if (!target.actor?.system.details?.type
-            || target.actor.system.traits?.ci?.value.has(CONFIG.specialStatusEffects.BLEEDING)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.OBJECT)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)) {
-            return false;
-        }
+        const creatureType = target.actor?.system.details?.type;
 
-        const creatureType = target.actor.system.details.type.value;
-
-        return creatureType !== "construct"
-            && creatureType !== "elemental"
-            && creatureType !== "ooze"
-            && creatureType !== "plant"
-            && creatureType !== "undead";
+        return !!creatureType
+            && !target.actor.system.traits?.ci?.value.has(CONFIG.specialStatusEffects.BLEEDING)
+            && !(targetStatuses & (STATUS.OBJECT | STATUS.PETRIFIED))
+            && !BLOODLESS_CREATURE_TYPES.has(creatureType.value);
     }
 }

@@ -1,4 +1,5 @@
 import DetectionModeDetect from "./detect.mjs";
+import { STATUS } from "../statuses.mjs";
 
 /**
  * The detection mode for Detect Poison and Disease.
@@ -19,13 +20,7 @@ export default class DetectionModeDetectPoisonAndDisease extends DetectionModeDe
     }
 
     /** @override */
-    _canDetect(visionSource, target) {
-        if (!super._canDetect(visionSource, target)) {
-            return false;
-        }
-
-        return target.document.hasStatusEffect(CONFIG.specialStatusEffects.DISEASED)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.POISONED)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.POISONOUS);
+    _canDetectToken(target, targetStatuses) {
+        return super._canDetectToken(target, targetStatuses) && (targetStatuses & (STATUS.DISEASED | STATUS.POISONED | STATUS.POISONOUS)) !== 0;
     }
 }

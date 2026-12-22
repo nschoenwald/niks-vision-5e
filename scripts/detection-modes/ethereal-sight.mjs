@@ -1,11 +1,13 @@
-import DetectionMode from "./base.mjs";
-
-const { Token } = foundry.canvas.placeables;
+import DetectionMode, { ETHEREAL_TARGETS } from "./base.mjs";
+import { STATUS } from "../statuses.mjs";
 
 /**
  * The detection mode for Ethereal Sight.
  */
 export default class DetectionModeEtherealSight extends DetectionMode {
+    /** @override */
+    static ETHEREAL_TARGETS = ETHEREAL_TARGETS.DETECTED;
+
     constructor() {
         super({
             id: "etherealSight",
@@ -23,11 +25,9 @@ export default class DetectionModeEtherealSight extends DetectionMode {
     }
 
     /** @override */
-    _canDetect(visionSource, target) {
+    _canDetectToken(target, targetStatuses) {
         // Only ethereal tokens can be detected
-        return !visionSource.object.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)
-            && target instanceof Token
-            && target.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL);
+        return (targetStatuses & STATUS.ETHEREAL) !== 0;
     }
 
     /** @override */
@@ -37,6 +37,6 @@ export default class DetectionModeEtherealSight extends DetectionMode {
         }
 
         // Test whether this vision source sees the target without the ethereal status effect
-        return this._testPreciseSight(visionSource, target, test, [CONFIG.specialStatusEffects.ETHEREAL]);
+        return this._testPreciseSight(visionSource, target, test, STATUS.ETHEREAL);
     }
 }

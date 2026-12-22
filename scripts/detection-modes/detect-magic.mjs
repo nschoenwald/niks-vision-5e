@@ -1,4 +1,5 @@
 import DetectionModeDetect from "./detect.mjs";
+import { STATUS } from "../statuses.mjs";
 
 /**
  * The detection mode for Detect Magic.
@@ -20,12 +21,8 @@ export default class DetectionModeDetectMagic extends DetectionModeDetect {
     }
 
     /** @override */
-    _canDetect(visionSource, target) {
-        if (!super._canDetect(visionSource, target)) {
-            return false;
-        }
-
-        return target.document.hasStatusEffect(CONFIG.specialStatusEffects.MAGICAL);
+    _canDetectToken(target, targetStatuses) {
+        return super._canDetectToken(target, targetStatuses) && (targetStatuses & STATUS.MAGICAL) !== 0;
     }
 
     /** @override */

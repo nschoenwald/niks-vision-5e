@@ -1,5 +1,18 @@
 # Changelog
 
+## 14.5.0
+
+- **Now requires Foundry VTT build 14.371 or newer and D&D 5e 6.1.2 or newer.**
+- **Monsters with Devil's Sight now see through magical darkness with the 2024 rules too**, for example the imp from the Player's Handbook. The devils of the SRD 5.1, whose feat is called "Devil Sight", and creatures whose special senses say "unimpeded by magical Darkness" are recognized as well.
+- **Faster vision and world loading.** Scenes with many tokens and senses repeat fewer checks, and hearing ranges are only calculated for creatures that have a token with vision.
+
+### Fixes
+
+- **Tokens no longer stay blind after leaving darkness.** When a darkness source was removed, or a token teleported out of it, the token could see nothing until its next move.
+- **Truesight, Blindsight and Devil's Sight no longer see through floors** in scenes with several levels when there is magical darkness in view.
+- **The vision mode can be selected in Token Config again.** D&D 5e locked it for creatures with Darkvision or Truesight and showed a notice that doesn't apply with this module.
+- The hint about darkness in the light settings now mentions Light Perception and monsters with Devil's Sight (English and German).
+
 ## 14.4.1
 
 - Verified with Foundry 14.371. Nothing else changes.

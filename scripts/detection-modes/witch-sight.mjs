@@ -1,11 +1,16 @@
-import DetectionMode from "./base.mjs";
-
-const { Token } = foundry.canvas.placeables;
+import DetectionMode, { ETHEREAL_TARGETS } from "./base.mjs";
+import { STATUS } from "../statuses.mjs";
 
 /**
  * The detection mode for Witch Sight.
  */
 export default class DetectionModeWitchSight extends DetectionMode {
+    /** @override */
+    static TARGET_BLOCKERS = STATUS.PETRIFIED;
+
+    /** @override */
+    static ETHEREAL_TARGETS = ETHEREAL_TARGETS.DETECTED;
+
     constructor() {
         super({
             id: "witchSight",
@@ -24,11 +29,8 @@ export default class DetectionModeWitchSight extends DetectionMode {
     }
 
     /** @override */
-    _canDetect(visionSource, target) {
-        return !visionSource.object.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)
-            && target instanceof Token
-            && target.document.hasStatusEffect(CONFIG.specialStatusEffects.SHAPECHANGER)
-            && !target.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED);
+    _canDetectToken(target, targetStatuses) {
+        return (targetStatuses & STATUS.SHAPECHANGER) !== 0;
     }
 
     /** @override */

@@ -1,6 +1,5 @@
 import { convertUnits, fromFeet } from "./utils.mjs";
-import { invalidatePreciseSightModes } from "./detection-modes/base.mjs";
-import { invalidateDetectionTests } from "./visibility.mjs";
+import { invalidateDetectionTests } from "./detection-tests.mjs";
 
 export default (TokenDocument) => class extends TokenDocument {
     /** @override */
@@ -24,7 +23,6 @@ export default (TokenDocument) => class extends TokenDocument {
         this._prepareDetectionModes();
 
         invalidateDetectionTests(this.detectionModes);
-        invalidatePreciseSightModes(this.detectionModes);
 
         // The vision range was already prepared before the final changes were applied
         if (phase === "final" && this.sight.enabled) {
@@ -54,8 +52,15 @@ export default (TokenDocument) => class extends TokenDocument {
         if (!this.isLazyDelta && this.actor?.detectionModes) {
             const actorUnits = this.actor.system.attributes?.senses?.units ?? "ft";
 
-            for (const [id, range] of Object.entries(this.actor.detectionModes)) {
-                if (!this._hasDetectionMode(id)) {
+            for (const id of Object.keys(this.actor.detectionModes)) {
+                if (this._hasDetectionMode(id)) {
+                    continue;
+                }
+
+                // The hearing range is only calculated here, when it is read for the first time
+                const range = this.actor.detectionModes[id];
+
+                if (range > 0) {
                     this._setDetectionMode(id, convertUnits(range, actorUnits, sceneUnits));
                 }
             }
@@ -151,7 +156,6 @@ export default (TokenDocument) => class extends TokenDocument {
      */
     _setDetectionMode(id, range, enabled = true) {
         invalidateDetectionTests(this.detectionModes);
-        invalidatePreciseSightModes(this.detectionModes);
 
         this.detectionModes[id] = { range, enabled };
     }
@@ -176,22 +180,6 @@ export default (TokenDocument) => class extends TokenDocument {
     /** @internal */
     _clearDetectionModes() {
         this.detectionModes = {};
-    }
-
-    /**
-     * @param {(id: string, range: number, enabled: boolean) => boolean} condition
-     * @internal
-     */
-    _filterDetectionModes(condition) {
-        const detectionModes = {};
-
-        for (const [id, mode] of Object.entries(this.detectionModes)) {
-            if (condition(id, mode.range, mode.enabled)) {
-                detectionModes[id] = mode;
-            }
-        }
-
-        this.detectionModes = detectionModes;
     }
 };
 

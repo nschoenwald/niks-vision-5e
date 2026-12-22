@@ -1,7 +1,7 @@
 # Nik's Vision 5e
 
 [![Foundry VTT](https://img.shields.io/badge/Foundry%20VTT-V14-orange.svg)](https://foundryvtt.com)
-[![DnD5e System](https://img.shields.io/badge/DnD5e-6.1%2B-blue.svg)](https://github.com/foundryvtt/dnd5e)
+[![DnD5e System](https://img.shields.io/badge/DnD5e-6.1.2%2B-blue.svg)](https://github.com/foundryvtt/dnd5e)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Latest Release](https://img.shields.io/github/v/release/nschoenwald/niks-vision-5e?color=purple)](https://github.com/nschoenwald/niks-vision-5e/releases/latest)
 [![Latest Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-vision-5e/latest/module.zip?label=latest%20downloads)](https://github.com/nschoenwald/niks-vision-5e/releases/latest)
@@ -27,8 +27,8 @@ https://github.com/nschoenwald/niks-vision-5e/releases/latest/download/module.js
 
 ## Compatibility
 
-- **Foundry VTT:** V14, build 14.370 or newer
-- **Game System:** D&D 5e 6.1.0 or newer, both the 2024 rules and the legacy (2014) rules
+- **Foundry VTT:** V14, build 14.371 or newer
+- **Game System:** D&D 5e 6.1.2 or newer, both the 2024 rules and the legacy (2014) rules
 - **Module integrations:**
   - [Item Piles](https://foundryvtt.com/packages/item-piles): piles, containers, and vaults are treated as inaudible objects.
   - [Ember](https://foundryvtt.com/packages/ember): the actor flag `flags.ember.warmBlooded` decides whether Thermal Vision sees a creature.
@@ -38,7 +38,7 @@ https://github.com/nschoenwald/niks-vision-5e/releases/latest/download/module.js
 
 ## Features
 
-- **Automatic vision.** A token's senses and vision range come from the actor's senses (Darkvision, Blindsight, Tremorsense, Truesight), feats (e.g. _Devil's Sight_, _Blood Sense_), and active effects (e.g. _Detect Magic_, _See Invisibility_). The vision range in Token Config is locked, because the module manages it.
+- **Automatic vision.** A token's senses and vision range come from the actor's senses (Darkvision, Blindsight, Tremorsense, Truesight), feats (e.g. _Devil's Sight_, _Blood Sense_), and active effects (e.g. _Detect Magic_, _See Invisibility_). The vision range in Token Config is locked, because the module manages it. The module replaces the system's own _Sync Senses to Token Vision_, so that setting has no effect.
 - **18 detection modes** for D&D 5e senses, spells, and features. See [Detection Modes](#detection-modes).
 - **Conditions matter.** Blinded, deafened, sleeping, unconscious, petrified, burrowing, flying, ethereal, invisible, and more affect what a creature can perceive and how it can be perceived.
 - **Imprecise senses.** Senses like Hearing and Tremorsense show _that_ something is there without revealing what it is.
@@ -100,7 +100,7 @@ _Legacy_ modes and features are only available when the D&D 5e system uses the l
 - **Mind Blank and Nondetection** effects hide a creature from Detect Evil and Good, Detect Magic, Detect Poison and Disease, and Detect Thoughts. Nondetection also hides it from Eyes of the Grave. The `Sequester` effect counts as Nondetection.
 - **Objects.** Vehicles and [Item Piles](https://foundryvtt.com/packages/item-piles) piles, containers, and vaults are objects. Blindsense, Detect Evil and Good, Detect Thoughts, Divine Sense, Eyes of the Grave, Life Sense, Thermal Vision, and Tremorsense never detect them. Detect Magic still finds the magic items they hold.
 - **Inaudible.** Tokens with the _Inaudible_ condition (added by this module) can't be heard. Item piles are inaudible automatically.
-- **Darkness sources.** Darkvision, Thermal Vision, and Light Perception are always blocked by darkness. Devil's Sight and Truesight are only blocked by darkness sources with a priority of at least 100. Everything else ignores darkness.
+- **Darkness sources.** Darkvision, Thermal Vision, and Light Perception are blocked by darkness. The Darkvision of monsters with Devil's Sight is an exception, see [Darkvision](#darkvision). Devil's Sight and Truesight are only blocked by darkness sources with a priority of at least 100. Everything else ignores darkness.
 - **Ethereal creatures.** See [The Ethereal Plane](#the-ethereal-plane).
 
 ### Details
@@ -140,7 +140,7 @@ _Legacy_ modes and features are only available when the D&D 5e system uses the l
 
 - Detects tokens, notes, and door controls.
 - Can't see creatures with the `Umbral Sight` feat (Gloom Stalker Ranger, XGE 41 / PHB'24 126).
-- With legacy rules, NPCs with the `Devil's Sight` feat see through darkness sources with a priority below 100.
+- NPCs with the `Devil's Sight` or `Devil Sight` feat, and creatures whose special senses say "unimpeded by magical Darkness", see through darkness sources with a priority below 100. The _Fiendish Spirit_'s `Devil's Sight (Devil Only)` doesn't count, because the spirit might not be a devil. Use the _Devil Spirit_, or rename the feat to `Devil's Sight`.
 - Configured from the actor's Darkvision.
 
 </details>
@@ -394,7 +394,7 @@ Feats and effects are recognized by their identifier first, which stays English 
 | `detect-magic` | `Detect Magic` | _Spell_ |
 | `detect-poison-and-disease` | `Detect Poison and Disease` | _Spell_ |
 | `detect-thoughts` | `Detect Thoughts` | _Spell_ |
-| `devils-sight` | `Devil's Sight` | _Warlock invocation / Monster feat (legacy)_ |
+| `devils-sight`, `devil-sight` (monsters only) | `Devil's Sight`, `Devil Sight` (monsters only) | _Warlock invocation / Monster feat_ |
 | `divine-sense` | `Divine Sense` | _Paladin feat_ |
 | `echolocation` | `Echolocation` | _Monster feat_ |
 | `ethereal-sight` | `Ethereal Sight` | _Monster feat_ |
@@ -417,7 +417,7 @@ Feats and effects are recognized by their identifier first, which stays English 
 
 </details>
 
-The `Shapechanger` subtype (legacy) and the range in a feat's description (`30 feet`, `9 m`) are read in English only.
+The `Shapechanger` subtype (legacy), the note "unimpeded by magical Darkness" in the special senses, and the range in a feat's description (`30 feet`, `9 m`) are read in English only.
 
 ---
 

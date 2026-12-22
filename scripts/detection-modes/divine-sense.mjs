@@ -1,11 +1,30 @@
 import DetectionMode from "./base.mjs";
+import { STATUS } from "../statuses.mjs";
 
-const { Token } = foundry.canvas.placeables;
+/**
+ * The creature types that are detected.
+ */
+const DETECTED_CREATURE_TYPES = new Set(["celestial", "fiend", "undead"]);
 
 /**
  * The detection mode for Divine Sense.
  */
 export default class DetectionModeDivineSense extends DetectionMode {
+    /** @override */
+    static SOURCE_BLOCKERS = STATUS.BURROWING
+        | STATUS.DEFEATED
+        | STATUS.PETRIFIED
+        | STATUS.SLEEPING
+        | STATUS.UNCONSCIOUS;
+
+    /** @override */
+    static TARGET_BLOCKERS = STATUS.BURROWING
+        | STATUS.OBJECT
+        | STATUS.PETRIFIED;
+
+    /** @override */
+    static IGNORES_DARKNESS = true;
+
     constructor() {
         super({
             id: "divineSense",
@@ -24,41 +43,9 @@ export default class DetectionModeDivineSense extends DetectionMode {
     }
 
     /** @override */
-    _canDetect(visionSource, target) {
-        const source = visionSource.object;
+    _canDetectToken(target, targetStatuses) {
+        const creatureType = target.actor?.system.details?.type;
 
-        if (!(target instanceof Token)
-            || !target.actor?.system.details?.type
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROWING)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-            && !source.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-            && !target.document.hasStatusEffect(CONFIG.specialStatusEffects.MATERIAL)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.OBJECT)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)) {
-            return false;
-        }
-
-        if (source.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROWING)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.SLEEPING)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.UNCONSCIOUS)) {
-            return false;
-        }
-
-        if (target.document.hasStatusEffect(CONFIG.specialStatusEffects.REVENANCE)) {
-            return true;
-        }
-
-        const creatureType = target.actor.system.details.type.value;
-
-        return creatureType === "celestial"
-            || creatureType === "fiend"
-            || creatureType === "undead";
-    }
-
-    /** @override */
-    _testLOS(visionSource, mode, target, test) {
-        return !this.walls || this._testUnobstructedSight(visionSource, test);
+        return !!creatureType && ((targetStatuses & STATUS.REVENANCE) !== 0 || DETECTED_CREATURE_TYPES.has(creatureType.value));
     }
 }

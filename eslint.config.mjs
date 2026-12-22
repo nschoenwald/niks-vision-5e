@@ -59,4 +59,10 @@ export default [
             "@stylistic/no-multiple-empty-lines": ["error", { max: 1, maxBOF: 0, maxEOF: 0 }],
         },
     },
+    {
+        files: ["test/**", "tools/**"],
+        languageOptions: {
+            globals: globals.node,
+        },
+    },
 ];

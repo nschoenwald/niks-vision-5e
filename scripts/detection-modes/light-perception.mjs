@@ -1,4 +1,5 @@
 import DetectionMode from "./base.mjs";
+import { STATUS } from "../statuses.mjs";
 
 const { Token } = foundry.canvas.placeables;
 
@@ -6,6 +7,21 @@ const { Token } = foundry.canvas.placeables;
  * The detection mode for Light Perception.
  */
 export default class DetectionModeLightPerception extends DetectionMode {
+    /** @override */
+    static SOURCE_BLOCKERS = STATUS.BLINDED
+        | STATUS.BURROWING
+        | STATUS.DEFEATED
+        | STATUS.PETRIFIED
+        | STATUS.SLEEPING
+        | STATUS.UNCONSCIOUS;
+
+    /** @override */
+    static TARGET_BLOCKERS = STATUS.BURROWING
+        | STATUS.INVISIBLE;
+
+    /** @override */
+    static TOKENS_ONLY = false;
+
     constructor() {
         super({
             id: "lightPerception",
@@ -24,32 +40,6 @@ export default class DetectionModeLightPerception extends DetectionMode {
         }
 
         return this._detectionFilter ??= CONFIG.Canvas.detectionModes.basicSight.constructor.getDetectionFilter();
-    }
-
-    /** @override */
-    _canDetect(visionSource, target) {
-        const source = visionSource.object;
-
-        if (target instanceof Token) {
-            if (target.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROWING)
-                || target.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-                && !source.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-                && !target.document.hasStatusEffect(CONFIG.specialStatusEffects.MATERIAL)
-                || target.document.hasStatusEffect(CONFIG.specialStatusEffects.INVISIBLE)) {
-                return false;
-            }
-        }
-
-        if (source.document.hasStatusEffect(CONFIG.specialStatusEffects.BLINDED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROWING)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.SLEEPING)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.UNCONSCIOUS)) {
-            return false;
-        }
-
-        return true;
     }
 
     /** @override */

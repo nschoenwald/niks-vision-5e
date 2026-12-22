@@ -1,11 +1,20 @@
 import DetectionMode from "./base.mjs";
-
-const { Token } = foundry.canvas.placeables;
+import { STATUS } from "../statuses.mjs";
 
 /**
  * The detection mode for Life Sense.
  */
 export default class DetectionModeLifeSense extends DetectionMode {
+    /** @override */
+    static SOURCE_BLOCKERS = STATUS.DEFEATED
+        | STATUS.PETRIFIED
+        | STATUS.UNCONSCIOUS;
+
+    /** @override */
+    static TARGET_BLOCKERS = STATUS.DEFEATED
+        | STATUS.OBJECT
+        | STATUS.PETRIFIED;
+
     constructor() {
         super({
             id: "lifeSense",
@@ -26,32 +35,9 @@ export default class DetectionModeLifeSense extends DetectionMode {
     }
 
     /** @override */
-    _canDetect(visionSource, target) {
-        const source = visionSource.object;
+    _canDetectToken(target, targetStatuses) {
+        const creatureType = target.actor?.system.details?.type;
 
-        if (!(target instanceof Token)
-            || !target.actor?.system.details?.type
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-            && !source.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-            && !target.document.hasStatusEffect(CONFIG.specialStatusEffects.MATERIAL)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.OBJECT)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)) {
-            return false;
-        }
-
-        const type = target.actor.system.details.type.value;
-
-        if (type === "construct" || type === "undead") {
-            return false;
-        }
-
-        if (source.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.UNCONSCIOUS)) {
-            return false;
-        }
-
-        return true;
+        return !!creatureType && creatureType.value !== "construct" && creatureType.value !== "undead";
     }
 }

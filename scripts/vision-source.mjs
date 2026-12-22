@@ -11,7 +11,10 @@ export default (PointVisionSource) => class extends PointVisionSource {
     /** @type {boolean|undefined} */
     #sourceEdgeInLOS;
 
-    /** @type {boolean} */
+    /**
+     * Is this source blinded by darkness that it cannot see through? If undefined, `blinded.darkness` is up to date.
+     * @type {boolean|undefined}
+     */
     #blindedByDarkness;
 
     /** @type {Map<number, foundry.canvas.geometry.PointSourcePolygon>}} */
@@ -82,7 +85,18 @@ export default (PointVisionSource) => class extends PointVisionSource {
 
     /** @override */
     get isBlinded() {
-        return this.data.radius === 0 && (this.data.lightRadius === 0 || !this.visionMode?.perceivesLight) || this.#blindedByDarkness;
+        return this.data.radius === 0 && (this.data.lightRadius === 0 || !this.visionMode?.perceivesLight) || (this.#blindedByDarkness ?? !!this.blinded.darkness);
+    }
+
+    /** @override */
+    _updateVisionMode() {
+        // Core updates `blinded.darkness` and then reads `isBlinded`, which must not return the previous state
+        this.#blindedByDarkness = undefined;
+
+        super._updateVisionMode();
+
+        // Remember the state, because `blinded.darkness` is changed in _createShapes if this source has a priority
+        this.#blindedByDarkness = !!this.blinded.darkness;
     }
 
     /** @override */
@@ -90,7 +104,6 @@ export default (PointVisionSource) => class extends PointVisionSource {
         this._updateVisionMode();
 
         this.#sourceEdgeInLOS = undefined;
-        this.#blindedByDarkness = this.blinded.darkness;
 
         if (this.priority !== 0) {
             this.blinded.darkness = canvas.effects.testInsideDarkness(this.origin);

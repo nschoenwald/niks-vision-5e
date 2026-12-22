@@ -228,6 +228,12 @@ Hooks.once("i18nInit", () => {
 });
 
 Hooks.once("ready", () => {
+    // D&D 5e locks the vision mode in the token configs and shows a notice that the vision is synced from the senses,
+    // but this module replaces that sync. Both token config classes of the system call the method of this prototype.
+    if (dnd5e.applications.TokenConfig5e?.prototype._applySenseSyncNotice) {
+        dnd5e.applications.TokenConfig5e.prototype._applySenseSyncNotice = function () {};
+    }
+
     // Extend TokenConfig
     for (const config of Object.values(CONFIG.Token.sheetClasses.base)) {
         config.cls = TokenConfigMixin(config.cls);

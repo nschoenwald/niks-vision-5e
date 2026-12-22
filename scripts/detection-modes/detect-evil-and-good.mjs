@@ -1,9 +1,20 @@
 import DetectionModeDetect from "./detect.mjs";
+import { STATUS } from "../statuses.mjs";
+
+/**
+ * The creature types that are detected.
+ */
+const DETECTED_CREATURE_TYPES = new Set(["aberration", "celestial", "elemental", "fey", "fiend", "undead"]);
 
 /**
  * The detection mode for Detect Evil and Good.
  */
 export default class DetectionModeDetectEvilAndGood extends DetectionModeDetect {
+    /** @override */
+    static TARGET_BLOCKERS = super.TARGET_BLOCKERS
+        | STATUS.OBJECT
+        | STATUS.PETRIFIED;
+
     constructor() {
         super({
             id: "detectEvilAndGood",
@@ -19,28 +30,9 @@ export default class DetectionModeDetectEvilAndGood extends DetectionModeDetect 
     }
 
     /** @override */
-    _canDetect(visionSource, target) {
-        if (!super._canDetect(visionSource, target)) {
-            return false;
-        }
+    _canDetectToken(target, targetStatuses) {
+        const creatureType = target.actor?.system.details?.type;
 
-        if (!target.actor.system.details?.type
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.OBJECT)
-            || target.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)) {
-            return false;
-        }
-
-        if (target.document.hasStatusEffect(CONFIG.specialStatusEffects.REVENANCE)) {
-            return true;
-        }
-
-        const creatureType = target.actor.system.details.type.value;
-
-        return creatureType === "aberration"
-            || creatureType === "celestial"
-            || creatureType === "elemental"
-            || creatureType === "fey"
-            || creatureType === "fiend"
-            || creatureType === "undead";
+        return !!creatureType && ((targetStatuses & STATUS.REVENANCE) !== 0 || DETECTED_CREATURE_TYPES.has(creatureType.value));
     }
 }

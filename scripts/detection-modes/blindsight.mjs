@@ -1,11 +1,23 @@
 import DetectionMode from "./base.mjs";
-
-const { Token } = foundry.canvas.placeables;
+import { STATUS } from "../statuses.mjs";
 
 /**
  * The detection mode for Blindsight.
  */
 export default class DetectionModeBlindsight extends DetectionMode {
+    /** @override */
+    static SOURCE_BLOCKERS = STATUS.BURROWING
+        | STATUS.DEFEATED
+        | STATUS.PETRIFIED
+        | STATUS.SLEEPING
+        | STATUS.UNCONSCIOUS;
+
+    /** @override */
+    static TARGET_BLOCKERS = STATUS.BURROWING;
+
+    /** @override */
+    static TOKENS_ONLY = false;
+
     constructor() {
         super({
             id: "blindsight",
@@ -31,47 +43,12 @@ export default class DetectionModeBlindsight extends DetectionMode {
     }
 
     /** @override */
-    _canDetect(visionSource, target) {
-        const source = visionSource.object;
-
-        if (target instanceof Token) {
-            if (target.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROWING)
-                || target.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-                && !source.document.hasStatusEffect(CONFIG.specialStatusEffects.ETHEREAL)
-                && !target.document.hasStatusEffect(CONFIG.specialStatusEffects.MATERIAL)) {
-                return false;
-            }
-        }
-
-        if (source.document.hasStatusEffect(CONFIG.specialStatusEffects.BURROWING)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.DEFEATED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.PETRIFIED)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.SLEEPING)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.UNCONSCIOUS)) {
-            return false;
-        }
-
-        if ((source.document.hasStatusEffect(CONFIG.specialStatusEffects.BLIND_SENSES)
-            || source.document.hasStatusEffect(CONFIG.specialStatusEffects.ECHOLOCATION))
-        && source.document.hasStatusEffect(CONFIG.specialStatusEffects.DEAFENED)) {
-            return false;
-        }
-
-        return true;
+    _canSense(sourceStatuses) {
+        return !(sourceStatuses & STATUS.DEAFENED && sourceStatuses & (STATUS.BLIND_SENSES | STATUS.ECHOLOCATION));
     }
 
     /** @override */
-    _testLOS(visionSource, mode, target, test) {
-        if (super._testLOS(visionSource, mode, target, test)) {
-            return true;
-        }
-
-        const los = visionSource.getLOS(Infinity);
-
-        if (los !== visionSource.los) {
-            return los.contains(test.point.x, test.point.y);
-        }
-
-        return false;
+    _getDarknessPriority(visionSource) {
+        return Infinity;
     }
 }
