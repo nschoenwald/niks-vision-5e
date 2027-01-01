@@ -26,6 +26,7 @@ import DetectionModeThermalVision from "./detection-modes/thermal-vision.mjs";
 import DetectionModeTremorsense from "./detection-modes/tremorsense.mjs";
 import DetectionModeTruesight from "./detection-modes/truesight.mjs";
 import DetectionModeWitchSight from "./detection-modes/witch-sight.mjs";
+import "./umbral-sight.mjs";
 import VisionModeBlindsight from "./vision-modes/blindsight.mjs";
 import VisionModeDarkvision from "./vision-modes/darkvision.mjs";
 import VisionModeDevilsSight from "./vision-modes/devils-sight.mjs";

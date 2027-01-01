@@ -14,12 +14,16 @@
     "VISION5E.LifeSense": "Life Sense",
     "VISION5E.SeeInvisibility": "See Invisibility",
     "VISION5E.ThermalVision": "Thermal Vision",
+    "VISION5E.UmbralSight.Name": "Unseen by Darkvision",
+    "VISION5E.UmbralSight.Description": "You are entirely in Darkness and have the Invisible condition to any creature that relies on Darkvision to see you in that Darkness.",
     "VISION5E.WitchSight": "Witch Sight",
     "VISION5E.HINTS.DarknessSource": "Darkvision, Thermal Vision, and Light Perception are blocked by darkness sources. Devil's Sight and Truesight are blocked only if the priority is at least 100, and so is the Darkvision of monsters with Devil's Sight. All other detection modes are never blocked.",
     "VISION5E.SETTINGS.defaultHearingRange.label": "Default Hearing Range",
     "VISION5E.SETTINGS.defaultHearingRange.hint": "Configure how far tokens can hear by default. Requires the world to be reloaded.",
     "VISION5E.SETTINGS.spectatorMode.label": "Spectator Mode",
     "VISION5E.SETTINGS.spectatorMode.hint": "Configure whether tokens belonging to actors the player has limited permissions for can provide vision when all of the player's own tokens are defeated, petrified, or unconscious.",
+    "VISION5E.SETTINGS.umbralSightEffect.label": "Umbral Sight Effect",
+    "VISION5E.SETTINGS.umbralSightEffect.hint": "Show an effect on the token of a creature with Umbral Sight (Gloom Stalker) while it is entirely in darkness and can't be seen with Darkvision. The effect is added and removed automatically and changes no rolls.",
     "VISION5E.TOOLTIPS.AutomaticallyManaged": "Automatically managed by Nik's Vision 5e",
     "VISION5E.TOOLTIPS.SelectVisionMode": "Select Vision Mode"
 }

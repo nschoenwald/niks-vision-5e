@@ -55,6 +55,7 @@ https://github.com/nschoenwald/niks-vision-5e/releases/latest/download/module.js
 | --- | --- | --- |
 | **Default Hearing Range** | `15 + 2.5 * (@skills.prc.passive - 10)` | How far tokens can hear, in feet. Accepts a number or a formula using the actor's roll data. The default gives 15 ft at Passive Perception 10, plus 2.5 ft per point above that. Set it to `0` to turn hearing off by default. Requires a reload. |
 | **Spectator Mode** | Enabled | Lets players and GMs see through other tokens when their own tokens can't perceive anything. See [Spectator Mode](#spectator-mode). |
+| **Umbral Sight Effect** | Enabled | Shows an effect on the token of a Gloom Stalker while Darkvision can't see it. See [Darkvision](#darkvision). |
 
 ---
 
@@ -140,6 +141,7 @@ _Legacy_ modes and features are only available when the D&D 5e system uses the l
 
 - Detects tokens, notes, and door controls.
 - Can't see creatures with the `Umbral Sight` feat (Gloom Stalker Ranger, XGE 41 / PHB'24 126).
+- While a PC with `Umbral Sight` is entirely in darkness, its token shows the effect _Unseen by Darkvision_. It disappears as soon as light touches the token or the creature is _burning_. The effect is only an indicator: it doesn't add the _invisible_ condition and changes no rolls. It is updated while a GM or an owner of the character views the token's scene and level, and can be turned off in the [settings](#settings).
 - NPCs with the `Devil's Sight` or `Devil Sight` feat, and creatures whose special senses say "unimpeded by magical Darkness", see through darkness sources with a priority below 100. The _Fiendish Spirit_'s `Devil's Sight (Devil Only)` doesn't count, because the spirit might not be a devil. Use the _Devil Spirit_, or rename the feat to `Devil's Sight`.
 - Configured from the actor's Darkvision.
 

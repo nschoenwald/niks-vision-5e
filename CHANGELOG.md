@@ -1,5 +1,9 @@
 # Changelog
 
+## 14.6.0
+
+- **Gloom Stalkers now show when Umbral Sight hides them.** While a character with Umbral Sight is entirely in darkness, the effect "Unseen by Darkvision" appears on the token. It disappears as soon as light touches the token. The effect is only an indicator and changes no rolls. It can be turned off in the module settings.
+
 ## 14.5.0
 
 - **Now requires Foundry VTT build 14.371 or newer and D&D 5e 6.1.2 or newer.**
