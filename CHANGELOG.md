@@ -1,5 +1,9 @@
 # Changelog
 
+## 14.6.1
+
+- **See Invisibility now reveals Gloom Stalkers hidden by Umbral Sight**, if the viewer also has Darkvision that reaches them.
+
 ## 14.6.0
 
 - **Gloom Stalkers now show when Umbral Sight hides them.** While a character with Umbral Sight is entirely in darkness, the effect "Unseen by Darkvision" appears on the token. It disappears as soon as light touches the token. The effect is only an indicator and changes no rolls. It can be turned off in the module settings.

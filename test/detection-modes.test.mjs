@@ -110,6 +110,16 @@ test("See Invisibility needs another precise sense and changes nothing", () => {
     assert.equal(source.document.detectionModes, detectionModes);
 });
 
+test("See Invisibility with Darkvision reveals Umbral Sight", () => {
+    const target = createToken(["UMBRAL_SIGHT"]);
+    const source = createToken([], { detectionModes: { seeInvisibility: Infinity, basicSight: 60 } });
+
+    assert.equal(detects("basicSight", source, target), false);
+    assert.equal(detects("seeInvisibility", source, target), true);
+    assert.equal(detects("seeInvisibility", source, target, { wall: true }), false);
+    assert.equal(detects("seeInvisibility", createToken([], { detectionModes: { seeInvisibility: Infinity } }), target), false);
+});
+
 test("Ethereal Sight doesn't reveal invisible creatures", () => {
     const source = createToken([], { detectionModes: { etherealSight: 60, basicSight: 60 } });
 

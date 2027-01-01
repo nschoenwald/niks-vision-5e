@@ -2,6 +2,12 @@ import DetectionMode, { ETHEREAL_TARGETS } from "./base.mjs";
 import { STATUS } from "../statuses.mjs";
 
 /**
+ * The statuses this detection mode sees through. Umbral Sight gives the Invisible condition to creatures
+ * that rely on Darkvision.
+ */
+const REVEALED = STATUS.INVISIBLE | STATUS.ETHEREAL | STATUS.UMBRAL_SIGHT;
+
+/**
  * The detection mode for See Invisibility.
  */
 export default class DetectionModeSeeInvisibility extends DetectionMode {
@@ -27,8 +33,8 @@ export default class DetectionModeSeeInvisibility extends DetectionMode {
 
     /** @override */
     _canDetectToken(target, targetStatuses) {
-        // Only invisible and ethereal tokens can be detected
-        return (targetStatuses & (STATUS.INVISIBLE | STATUS.ETHEREAL)) !== 0;
+        // Only tokens that are hidden by one of these statuses can be detected
+        return (targetStatuses & REVEALED) !== 0;
     }
 
     /** @override */
@@ -37,7 +43,7 @@ export default class DetectionModeSeeInvisibility extends DetectionMode {
             return false;
         }
 
-        // Test whether this vision source sees the target without the invisible and ethereal status effect
-        return this._testPreciseSight(visionSource, target, test, STATUS.INVISIBLE | STATUS.ETHEREAL);
+        // Test whether this vision source sees the target without these statuses
+        return this._testPreciseSight(visionSource, target, test, REVEALED);
     }
 }

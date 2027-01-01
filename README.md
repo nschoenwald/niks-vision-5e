@@ -140,8 +140,8 @@ _Legacy_ modes and features are only available when the D&D 5e system uses the l
 <summary><b>Darkvision</b> <i>(Sense, SRD 5.1 / PHB'14 183 / PHB'24 260)</i></summary>
 
 - Detects tokens, notes, and door controls.
-- Can't see creatures with the `Umbral Sight` feat (Gloom Stalker Ranger, XGE 41 / PHB'24 126).
-- While a PC with `Umbral Sight` is entirely in darkness, its token shows the effect _Unseen by Darkvision_. It disappears as soon as light touches the token or the creature is _burning_. The effect is only an indicator: it doesn't add the _invisible_ condition and changes no rolls. It is updated while a GM or an owner of the character views the token's scene and level, and can be turned off in the [settings](#settings).
+- Can't see creatures with the `Umbral Sight` feat (Gloom Stalker Ranger, XGE 41 / PHB'24 126), unless the viewer also has [See Invisibility](#see-invisibility).
+- While a PC with `Umbral Sight` is entirely in darkness, its token shows the effect _Unseen by Darkvision_. It disappears as soon as light touches the token or the creature is _burning_. The effect is only an indicator: it doesn't add the _invisible_ condition and changes no rolls by itself. [Nik's DnD5e Tweaks](https://github.com/nschoenwald/niks-dnd5e-tweaks) (14.180.0 or newer) uses it for Advantage and Disadvantage on attack rolls. It is updated while a GM or an owner of the character views the token's scene and level, and can be turned off in the [settings](#settings).
 - NPCs with the `Devil's Sight` or `Devil Sight` feat, and creatures whose special senses say "unimpeded by magical Darkness", see through darkness sources with a priority below 100. The _Fiendish Spirit_'s `Devil's Sight (Devil Only)` doesn't count, because the spirit might not be a devil. Use the _Devil Spirit_, or rename the feat to `Devil's Sight`.
 - Configured from the actor's Darkvision.
 
@@ -256,6 +256,7 @@ _Legacy_ modes and features are only available when the D&D 5e system uses the l
 <summary><b>See Invisibility</b> <i>(Spell, SRD 5.1 / PHB'14 274 / PHB'24 314)</i></summary>
 
 - Lets you see _invisible_ and _ethereal_ creatures that you would otherwise see with another precise sense.
+- Together with Darkvision, it also reveals creatures hidden by `Umbral Sight`.
 - Configured for actors with the `See Invisibility` effect (unlimited range) and, with legacy rules, for PCs with the `The Third Eye: See Invisibility` effect (Divination Wizard, PHB'14 116, 10 ft).
 
 </details>
